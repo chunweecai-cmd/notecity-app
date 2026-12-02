@@ -1,0 +1,26 @@
+# Cloudflare Pages headers.
+# HTML must always revalidate so a deploy is visible on the next load;
+# version.json must never be cached (it drives the "new version" pill);
+# hashed-free JS modules revalidate but keep a short client cache.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  X-Frame-Options: SAMEORIGIN
+  Permissions-Policy: camera=(self), microphone=(self), geolocation=()
+  Cross-Origin-Opener-Policy: same-origin
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+
+/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/version.json
+  Cache-Control: no-store
+
+/ai-config.json
+  Cache-Control: no-store
+
+/js/*
+  Cache-Control: public, max-age=0, must-revalidate

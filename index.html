@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>NoteCity — turn any material into a place you learn in</title>
+  <meta name="description" content="Bring a lecture, a page or a document. NoteCity turns it into key ideas, a puzzle set and mistake monsters you play against.">
+  <meta name="theme-color" content="#faf7f1">
+  <!-- Link previews (Reddit, HN, Discord, X, iMessage) -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NoteCity">
+  <meta property="og:url" content="https://notecity.pages.dev/">
+  <meta property="og:title" content="NoteCity — turn your class material into a 12-minute recall game">
+  <meta property="og:description" content="Paste notes, a transcript or a PDF. Get key ideas and a quiz dungeon where wrong answers hatch monsters you catch again in 1, 3, 7 and 14 days. Free, no sign-up.">
+  <meta property="og:image" content="https://notecity.pages.dev/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://notecity.pages.dev/og.png">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏙️</text></svg>">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    // "Ink & paper" palette — remaps the default blue-grey so the whole app changes tone at once.
+    tailwind.config = { theme: { extend: { colors: {
+      indigo: { 50:'#eef5f1',100:'#dcebe3',200:'#bcd8c9',300:'#93bfa9',400:'#65a184',500:'#3f8666',600:'#2a6b50',700:'#20553f',800:'#1a4433',900:'#15372a' },
+      slate: { 50:'#faf7f1',100:'#efe9df',200:'#e2d9cb',300:'#cbbfae',400:'#9c8f7d',500:'#7a6e5e',600:'#5f5548',700:'#4a4238',800:'#332d26',900:'#241f1a' }
+    } } } };
+  </script>
+  <script>
+    // Print the build into the page so a cached tab is obvious at a glance.
+    document.documentElement.dataset.build = '20261202b';
+  </script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" onerror="this.onerror=null;this.href='https://cdn.bootcdn.net/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css'">
+  <style>
+    body { -webkit-tap-highlight-color: transparent; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    h1, h2, .display { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Songti SC", serif; letter-spacing: -0.015em; }
+    body {
+      background-color: #f7f2e8;
+      background-image: radial-gradient(#e2d9cb 0.6px, transparent 0.6px);
+      background-size: 18px 18px;
+    }
+    details > summary { list-style: none; }
+    details > summary::-webkit-details-marker { display: none; }
+    :focus-visible { outline: 3px solid #2a6b50; outline-offset: 2px; }
+    .nc-chip { border: 1px solid #e2d9cb; background: #fffdf8; border-radius: 999px; padding: 2px 10px; font-size: 11px; color: #5f5548; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+  <div class="max-w-xl mx-auto min-h-screen flex flex-col">
+    <header id="head" class="sticky top-0 z-20 bg-[#fffdf8]/92 backdrop-blur border-b border-slate-200"></header>
+    <main id="view" class="flex-1 pb-20" aria-live="polite"></main>
+    <nav id="nav" class="fixed bottom-0 inset-x-0 z-20 bg-[#fffdf8] border-t border-slate-200 flex max-w-xl mx-auto" aria-label="Main"></nav>
+  </div>
+  <noscript><p style="padding:2rem">NoteCity needs JavaScript.</p></noscript>
+  <script>
+    // Aggregate visit counter: numbers only, no cookies, no IP stored. One view hit per session.
+    // ?ref=<channel> on launch links tags the session so notes/quizzes are credited to that channel.
+    (function () {
+      if (location.protocol === 'file:') return;
+      var c = (new URLSearchParams(location.search).get('ref') || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 20);
+      try { if (c) sessionStorage.setItem('nc_ref', c); else c = sessionStorage.getItem('nc_ref') || ''; } catch (e) {}
+      window.ncHit = function (t) {
+        try { fetch('/api/hit', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: t, r: document.referrer, c: c }) }).catch(function () {}); } catch (e) {}
+      };
+      try {
+        var k = 'nc_seen_' + new Date().toISOString().slice(0, 10);
+        if (sessionStorage.getItem(k)) return;
+        sessionStorage.setItem(k, '1');
+      } catch (e) {}
+      window.ncHit('view');
+    })();
+  </script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,118 @@
+// Router + app shell (header stats, bottom nav) + teen break reminder.
+import { S, save, isTeen } from './store.js';
+import { esc, modal, today } from './ui.js';
+import { level } from './game.js';
+import { viewHome, viewNotes } from './views-home.js';
+import { viewWorld, viewNote, viewLetter } from './views-city.js';
+import { viewAdd } from './views-add.js';
+import { viewPlayHub, viewQuiz, viewMonsters, viewDaily, viewBoss, viewChallenge } from './views-play.js';
+import { viewSwipe, viewImposter } from './views-games.js';
+import { viewSeason, viewShop } from './views-season.js';
+import { viewLive } from './live.js';
+import { viewSocial, viewNpc } from './views-social.js';
+import { viewTwin, viewGuestTwin } from './views-twin.js';
+import { viewOnboard, viewMe, viewPrivacy, viewSettings } from './views-me.js';
+import { viewPricing, viewAdmin, viewLegal } from './views-pay.js';
+
+// [pattern, view, guest-allowed]
+const ROUTES = [
+  [/^\/c\/(.+)$/, viewChallenge, true],
+  [/^\/t\/(.+)$/, viewGuestTwin, true],
+  [/^\/legal$/, viewLegal, true],
+  [/^\/onboard$/, viewOnboard, true],
+  [/^\/?$/, viewHome, true],
+  [/^\/notes$/, viewNotes],
+  [/^\/world$/, viewWorld],
+  [/^\/add$/, viewAdd],
+  [/^\/note\/(\w+)$/, viewNote],
+  [/^\/quiz\/(dungeon|duo|ghost)\/(\w+)$/, viewQuiz],
+  [/^\/twin\/(\w+)$/, viewTwin],
+  [/^\/live\/(\w+)$/, viewLive],
+  [/^\/play$/, viewPlayHub],
+  [/^\/swipe(?:\/(\w+))?$/, viewSwipe],
+  [/^\/imposter(?:\/(\w+))?$/, viewImposter],
+  [/^\/monsters$/, viewMonsters],
+  [/^\/daily$/, viewDaily],
+  [/^\/boss$/, viewBoss],
+  [/^\/season$/, viewSeason],
+  [/^\/shop$/, viewShop],
+  [/^\/letter$/, viewLetter],
+  [/^\/social$/, viewSocial],
+  [/^\/npc\/(\w+)$/, viewNpc],
+  [/^\/me$/, viewMe],
+  [/^\/privacy$/, viewPrivacy],
+  [/^\/settings$/, viewSettings],
+  [/^\/pricing$/, viewPricing],
+  [/^\/admin$/, viewAdmin]
+];
+
+const NAV = [['#/', 'fa-home', 'Home'], ['#/notes', 'fa-book', 'Library'], ['#/play', 'fa-gamepad', 'Arcade'], ['#/social', 'fa-users', 'Circles'], ['#/me', 'fa-user', 'Me']];
+
+function shell(path, guest) {
+  const head = document.getElementById('head'), nav = document.getElementById('nav');
+  const brand = `<a href="#/" class="flex items-center gap-1.5 flex-1"><span class="text-lg">✦</span><span class="display font-black text-[17px] text-slate-900 tracking-tight">NoteCity</span></a>`;
+  // Guest shell only when there is no profile. `guest` routes (home, onboard, challenge links) are still
+  // full destinations for signed-in users, so they keep the stats header and the bottom nav.
+  if (!S.profile) {
+    head.innerHTML = `<div class="px-4 py-2.5 flex items-center">${brand}<span class="nc-chip">beta</span></div>`;
+    nav.innerHTML = ''; nav.classList.add('hidden');
+    return;
+  }
+  const p = S.prog;
+  head.innerHTML = `<div class="px-4 py-2.5 flex items-center gap-3 text-sm">${brand}
+    <span title="Streak">🔥${p.streak}</span><span title="Coins">🪙${p.coins}</span><span class="bg-indigo-100 text-indigo-700 rounded-full px-2 font-semibold">Lv ${level(p.xp)}</span><span class="nc-chip">beta</span></div>`;
+  const top = '/' + (path.split('/')[1] || '');
+  const active = { '/': '#/', '/world': '#/', '/letter': '#/', '/notes': '#/notes', '/add': '#/notes', '/note': '#/notes', '/play': '#/play', '/quiz': '#/play', '/monsters': '#/play', '/daily': '#/play', '/boss': '#/play', '/swipe': '#/play', '/imposter': '#/play', '/season': '#/play', '/shop': '#/play', '/social': '#/social', '/circles': '#/social', '/npc': '#/social', '/twin': '#/social' }[top] || '#/me';
+  nav.classList.remove('hidden');
+  nav.innerHTML = NAV.map(([h, icon, label]) => `<a href="${h}" class="flex-1 text-center py-2 text-[11px] ${h === active ? 'text-indigo-600 font-semibold' : 'text-slate-400'}"><i class="fa ${icon} text-lg block"></i>${label}</a>`).join('');
+}
+
+function route() {
+  const path = (location.hash.replace(/^#/, '') || '/').split('?')[0];
+  const view = document.getElementById('view');
+  for (const [re, fn, guest] of ROUTES) {
+    const m = path.match(re);
+    if (!m) continue;
+    if (!guest && !S.profile) { location.hash = '#/onboard'; return; }
+    if (path === '/onboard' && S.profile) { location.hash = '#/'; return; }
+    shell(path, guest);
+    window.scrollTo(0, 0);
+    try { fn(view, ...m.slice(1)); } catch (err) { console.error(err); view.innerHTML = `<div class="p-6 text-sm text-rose-600">Something went wrong: ${esc(err.message)}</div>`; }
+    return;
+  }
+  location.hash = '#/';
+}
+
+// Teen mode: every 3 hours of use, remind the user to take a break and that characters are AI (California SB 243).
+const BREAK_MIN = 180;
+function tick() {
+  if (!S.profile || document.hidden) return;
+  if (S.session.day !== today()) S.session = { day: today(), minutes: 0 };
+  S.session.minutes += 1; save();
+  if (isTeen() && S.session.minutes % BREAK_MIN === 0) {
+    modal(`<div class="text-center space-y-2"><div class="text-5xl">🌿</div><h3 class="font-bold">Time for a break</h3>
+      <p class="text-sm text-slate-600">You've been studying for ${S.session.minutes / 60} hours today. Stretch, drink some water, look outside. Reminder: Kiri and the other characters are AI, not people.</p></div>`);
+  }
+}
+
+// New-deploy notice: static hosts cache old JS; offer a one-click refresh instead of a mystery.
+const BUILD = '20261202b';
+async function checkBuild() {
+  if (document.getElementById('nc-build')) return;
+  try {
+    const j = await (await fetch('version.json', { cache: 'no-store' })).json();
+    if (!j.build || j.build === BUILD) return;
+    const d = document.createElement('div');
+    d.id = 'nc-build';
+    d.className = 'fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs rounded-full px-4 py-2 shadow-lg whitespace-nowrap';
+    d.innerHTML = 'A new version is ready <button class="underline font-semibold ml-1">Refresh</button>';
+    d.querySelector('button').onclick = () => location.reload();
+    document.body.appendChild(d);
+  } catch {}
+}
+
+window.addEventListener('hashchange', route);
+setInterval(tick, 60000);
+route();
+setTimeout(checkBuild, 3000);
+setInterval(checkBuild, 300000);
