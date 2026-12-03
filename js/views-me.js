@@ -20,7 +20,7 @@ export function viewOnboard(el) {
     <div class="text-sm font-semibold">I'm learning from</div>
     <div class="grid grid-cols-2 gap-2">${Object.entries(SCENES).map(([id, s], i) => `<label class="border rounded-xl p-3 text-sm flex gap-2"><input type="radio" name="mode" value="${id}" ${i ? '' : 'checked'}>${s.emoji} ${esc(s.label)}</label>`).join('')}</div>
     <div id="deptBox" class="hidden"><label class="block text-sm font-semibold">Team / department${sel('dept', DEPARTMENTS.map(d => [d, d]))}</label></div>
-    <label class="flex gap-2 text-xs"><input type="checkbox" id="terms">I agree to the <a href="#/legal" target="_blank" class="text-indigo-600 underline">Terms & Privacy notice</a>. I understand NoteCity's characters are AI, not people.</label>
+    <label class="flex gap-2 text-xs"><input type="checkbox" id="terms">I agree to the <a href="terms.html" target="_blank" class="text-indigo-600 underline">Terms</a> and <a href="privacy.html" target="_blank" class="text-indigo-600 underline">Privacy Policy</a>. I understand NoteCity's characters are AI, not people.</label>
     ${btn('Build my city', 'data-go', 'w-full bg-indigo-600 text-white')}
     <p class="text-[11px] text-slate-400 text-center">Prototype: everything is stored only in this browser. No account, no tracking, no ads.</p></div>`;
   el.querySelectorAll('[name=mode]').forEach(r => r.onchange = () => el.querySelector('#deptBox').classList.toggle('hidden', !['work', 'gov'].includes(r.value) || !r.checked));
@@ -61,8 +61,7 @@ export function viewMe(el) {
       link('fa-magic', 'AI boost', '#/settings', 'Optional: smarter summaries and feedback'),
       isOrg() ? link('fa-bar-chart', 'Team dashboard', '#/admin', 'Aggregated training progress, never individual scores') : '',
       link('fa-envelope-o', 'Weekly letter', '#/letter'),
-      link('fa-file-text-o', 'Terms, privacy & accessibility', '#/legal'),
-      link('fa-map-o', '项目方案（中文）', 'plan.html', 'Regulation-revised plan')
+      link('fa-file-text-o', 'Terms, privacy & refunds', '#/legal', 'Contact: chunweecai@gmail.com')
     ].join(''))}
   </div>`;
 }

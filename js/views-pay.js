@@ -25,7 +25,7 @@ export function viewPricing(el) {
       <li>🎨 Cosmetic packs (fixed content, shown before buying) — city themes from US$2.99</li>
       <li>🏢 Team training plan — US$4 per seat / month, invoiced, admin sees aggregates only</li></ul>
       <p class="text-[10px] text-slate-400 mt-2">No loot boxes, no random rewards for money, no virtual currency sold. Prices exclude local sales tax / VAT where applicable.</p>`)}
-    <p class="text-[11px] text-slate-400">Prototype: checkout is simulated and no payment is taken.</p></div>`;
+    <p class="text-[11px] text-slate-400">Prototype: checkout is simulated and no payment is taken. Paid plans follow our <a href="terms.html" target="_blank" class="underline">Terms</a> and <a href="refund.html" target="_blank" class="underline">Refund Policy</a> (full refund within 14 days of any payment).</p></div>`;
   el.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => checkout(el, PLANS.find(p => p.id === b.dataset.buy)));
   const c = el.querySelector('[data-cancel]');
   if (c) c.onclick = () => { S.plan = 'free'; S.sub = null; save(); toast('Subscription cancelled. Confirmation sent.'); viewPricing(el); };
@@ -70,12 +70,13 @@ export function viewAdmin(el) {
 export function viewLegal(el) {
   const sec = (t, body) => card(`<div class="font-semibold text-sm mb-1">${t}</div><div class="text-xs text-slate-600 space-y-1">${body}</div>`);
   el.innerHTML = `<div class="p-4 space-y-3"><a href="#/me" class="text-sm text-slate-500"><i class="fa fa-angle-left"></i> Back</a><h1 class="text-xl font-bold">Terms, privacy & accessibility</h1>
-    <p class="text-[11px] text-slate-400">Plain-language summary for the prototype. Final texts must be reviewed by counsel in each launch market.</p>
+    <p class="text-sm">Full texts: <a href="terms.html" target="_blank" class="text-indigo-600 underline">Terms of Service</a> · <a href="privacy.html" target="_blank" class="text-indigo-600 underline">Privacy Policy</a> · <a href="refund.html" target="_blank" class="text-indigo-600 underline">Refund Policy</a></p>
+    <p class="text-[11px] text-slate-400">Plain-language summary. If anything here differs from the full texts, the full texts apply.</p>
     ${sec('Who can use NoteCity', '<p>Ages 13+ (16+ in the EU until parental consent is available). Users 13–17 get teen mode. Work-training mode is 18+.</p>')}
     ${sec('AI transparency', '<p>All characters (Kiri, Maya, Leo, Ada, Sam, Jo, Professor Entropy) are AI and labelled as such. Summaries, questions and share cards are marked as auto- or AI-generated and can contain mistakes. Characters do not detect emotions, do not role-play romance, and pause the game to show crisis resources when someone may be at risk.</p>')}
     ${sec('Your content', '<p>You own your notes. Only upload or record material you have the right to use, with the consent of everyone recorded. We respond to copyright notices (DMCA / EU DSA) at the contact below.</p>')}
     ${sec('Privacy', '<p>Data minimisation: nickname, age band, region, note text and game progress. No audio, photos, voiceprints, precise location, ads or trackers. Notes and progress stay in your browser; we keep only anonymous daily visit counts (no IP, cookie or ID). If you turn on AI boost, the text you submit is sent through our endpoint (not stored) to DeepSeek, an AI provider whose servers are in China, under its API terms. You can export or delete everything in the Privacy center. We do not sell or share personal information.</p>')}
-    ${sec('Payments', '<p>Subscriptions renew automatically until cancelled; cancel online in one click. EU/UK consumers have a 14-day withdrawal right. No paid random rewards.</p>')}
+    ${sec('Payments', '<p>Subscriptions renew automatically until cancelled; cancel online in one click. Full refund if you ask within 14 days of any payment (this also covers the EU/UK 14-day withdrawal right). No paid random rewards.</p>')}
     ${sec('Accessibility', '<p>We aim for WCAG 2.1 AA (European Accessibility Act, ADA). Every quest can be played with keyboard and screen reader; live mode uses shapes as well as colours.</p>')}
-    ${sec('Contact', '<p>Legal, privacy, DSA and copyright contact: legal@notecity.example (placeholder until the company is registered).</p>')}</div>`;
+    ${sec('Contact', '<p>Support, refunds, legal, privacy, DSA and copyright: <a href="mailto:chunweecai@gmail.com" class="text-indigo-600 underline">chunweecai@gmail.com</a></p>')}</div>`;
 }

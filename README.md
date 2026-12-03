@@ -52,6 +52,10 @@ Without these, the app still works with the on-device engine.
 
 Issues and pull requests are welcome — especially on question quality from the rule engine, and on the review schedule. Please open an issue before large changes.
 
+## Contact & policies
+
+Support, refunds and privacy requests: [chunweecai@gmail.com](mailto:chunweecai@gmail.com). Hosted service: [Terms](https://notecity.pages.dev/terms.html) · [Privacy](https://notecity.pages.dev/privacy.html) · [Refunds](https://notecity.pages.dev/refund.html).
+
 ## License
 
 [AGPL-3.0](LICENSE). You can use, modify and self-host NoteCity, including commercially; if you run a modified version as a service, you must share your source under the same license.
