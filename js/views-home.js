@@ -1,96 +1,206 @@
 // Capture-first home: material in -> key ideas + questions -> play. Works without an account.
-import { S, isPro, quota, isTeen } from './store.js';
+import { S, isPro, quota, isGuest, ensureGuest } from './store.js';
 import { esc, go, btn, card, bar } from './ui.js';
 import { sceneOf } from './scenes.js';
 import { mastery, buildingLevel, BUILDINGS, dueMonsters, bossState, level } from './game.js';
 
 export const CAPTURES = [
-  ['rec', 'fa-microphone', 'Record a talk', 'Lecture, briefing, training session'],
-  ['photo', 'fa-camera', 'Snap a page', 'Paper notes, worksheet, textbook'],
-  ['doc', 'fa-file-text-o', 'Bring in a document', 'PDF, chapter, handbook, long text'],
-  ['link', 'fa-link', 'Paste captions', 'Video or meeting transcript']
+  ['rec', 'fa-microphone', 'Record a class', 'Talk in, notes out'],
+  ['photo', 'fa-camera', 'Snap a page', 'Notes, worksheet, textbook'],
+  ['doc', 'fa-file-pdf-o', 'Drop a PDF', 'Chapter, slides, handbook'],
+  ['link', 'fa-youtube-play', 'YouTube to quiz', 'Paste any video transcript']
 ];
+const SHORT = { rec: 'Record', photo: 'Snap', doc: 'PDF', link: 'YouTube' };
+const TONE = { rec: 'from-rose-500 to-orange-400', photo: 'from-sky-500 to-blue-600', doc: 'from-emerald-500 to-teal-500', link: 'from-violet-500 to-fuchsia-500' };
 
+// Trying beats reading: no form first. A restrictive guest profile is created; setup comes later.
 export function startCapture(tab) {
-  if (!S.profile) {
-    sessionStorage.setItem('nc_next', `#/add?t=${tab}`);
-    return go('#/onboard');
-  }
+  if (!ensureGuest()) return go('#/onboard');
   go(`#/add?t=${tab}`);
 }
 
-const capCard = (c, big) => `<button data-cap="${c[0]}" class="text-left bg-white border border-slate-100 shadow-sm rounded-2xl p-3 active:scale-95 transition">
-  <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-lg"><i class="fa ${c[1]}"></i></div>
-  <div class="mt-2 font-semibold text-sm">${c[2]}</div><div class="text-[11px] text-slate-500 leading-tight">${c[3]}</div></button>`;
+const capCard = c => `<button data-cap="${c[0]}" class="relative overflow-hidden text-left rounded-3xl p-4 min-h-[148px] text-white shadow-lg bg-gradient-to-br ${TONE[c[0]]} hover:-translate-y-0.5 active:scale-95 transition">
+  <span class="w-11 h-11 rounded-2xl bg-white/20 flex items-center justify-center text-xl"><i class="fa ${c[1]}"></i></span>
+  <span class="block mt-5 text-[17px] font-black leading-tight">${c[2]}</span><span class="block text-xs text-white/85 mt-0.5">${c[3]}</span>
+  <i class="fa ${c[1]} absolute -right-4 -bottom-5 text-[110px] opacity-[.12]" aria-hidden="true"></i>
+  <i class="fa fa-arrow-right absolute right-4 top-4 text-white/70" aria-hidden="true"></i></button>`;
+const capGrid = () => `<div class="grid grid-cols-2 gap-3">${CAPTURES.map(capCard).join('')}</div>`;
+const capRow = () => `<div class="grid grid-cols-4 gap-2">${CAPTURES.map(c => `<button data-cap="${c[0]}" class="bg-white border border-slate-200 rounded-2xl py-2 text-center active:scale-95 transition">
+  <i class="fa ${c[1]} text-slate-500"></i><span class="block text-[10px] font-semibold mt-0.5">${SHORT[c[0]]}</span></button>`).join('')}</div>`;
+const bindCaps = el => el.querySelectorAll('[data-cap]').forEach(b => b.onclick = () => startCapture(b.dataset.cap));
 
+/* ---------- guest landing: a 20-second playable demo, no form, no upload ---------- */
+const DEMO_TEXT = `Most students reread their notes the night before a test. It feels productive, but rereading mostly builds familiarity, not recall. In one classic experiment, students who tested themselves on a passage remembered about 50% more a week later than students who read it four times. The effect grows when testing is spaced out: right away, then a day later, then three, seven and fourteen days. Each time you retrieve an answer, the memory gets easier to find.`;
+const DEMO_POINTS = [
+  ['Rereading ≠ recall', 'Familiarity feels like learning, but it is not retrieval.'],
+  ['Self-testing wins', 'Tested students remembered ~50% more a week later.'],
+  ['Spacing does the work', 'Reviews at 1 / 3 / 7 / 14 days keep it findable.']
+];
+const DEMO_Q = {
+  prompt: 'Your test is in 7 days. According to the passage, what should you do tonight?',
+  options: ['Reread the notes four times', 'Take a short quiz, then again tomorrow', 'Highlight the key sentences', 'Watch a video summary instead'],
+  answer: 1
+};
+let demoStep = 0, demoPick = null;
+const setDemo = (el, step) => { demoStep = step; renderDemo(el); };
+
+function demoShell(inner, tag = 'Live demo · no sign-up') {
+  return `<div class="bg-white border border-slate-200 rounded-3xl shadow-xl overflow-hidden">
+    <div class="flex items-center gap-2 px-4 py-2.5 bg-[#fffdf8] border-b border-slate-200 text-[11px] text-slate-500">
+      <span class="w-2 h-2 rounded-full bg-emerald-400"></span>${tag}<span class="ml-auto">20 sec</span></div>
+    <div class="p-4 md:p-5">${inner}</div></div>`;
+}
+const lecture = (small = false) => `<div class="rounded-2xl bg-[#fffdf8] border border-slate-200 p-3 ${small ? 'max-h-24 overflow-hidden' : ''}">
+  <div class="text-[10px] uppercase tracking-[0.16em] text-slate-400 mb-1">Psychology 101 · lecture excerpt</div>
+  <p class="text-[12.5px] leading-relaxed text-slate-700">${DEMO_TEXT}</p></div>`;
+
+function demoHtml() {
+  if (demoStep === 0) return demoShell(`${lecture()}
+    <button data-demo="extract" class="mt-3 w-full rounded-xl bg-slate-900 text-white font-bold py-3 text-sm active:scale-95 transition">Extract 3 key points</button>
+    <p class="text-center text-[10px] text-slate-400 mt-2">A real note looks like this — built in about a second.</p>`);
+
+  if (demoStep === 1) return demoShell(`
+    ${lecture(true)}
+    <div class="mt-3 space-y-2">${DEMO_POINTS.map(([t, d], i) => `<div class="nc-pop flex gap-2.5 items-start rounded-xl border border-emerald-200 bg-emerald-50 p-2.5" style="animation-delay:${i * 90}ms">
+      <span class="text-emerald-600">✦</span><div><b class="text-[13px]">${t}</b><span class="block text-[11px] text-slate-600 leading-snug">${d}</span></div></div>`).join('')}</div>
+    <button data-demo="quiz" class="mt-3 w-full rounded-xl bg-indigo-600 text-white font-bold py-3 text-sm active:scale-95 transition">Quiz me on this</button>`);
+
+  if (demoStep === 2) return demoShell(`
+    <div class="text-[10px] uppercase tracking-[0.16em] text-slate-400 mb-2">Question 1 of 1</div>
+    <p class="font-semibold text-[15px] leading-snug">${DEMO_Q.prompt}</p>
+    <div class="grid gap-2 mt-3">${DEMO_Q.options.map((o, k) => `<button data-pick="${k}" class="text-left border-2 border-slate-200 hover:border-indigo-400 rounded-xl px-3 py-2 text-[13px] bg-white"><b class="text-indigo-600 mr-2">${'ABCD'[k]}</b>${o}</button>`).join('')}</div>`, 'Question · 1 of 1');
+
+  const ok = demoPick === DEMO_Q.answer;
+  return demoShell(`
+    <div class="rounded-2xl p-3 ${ok ? 'bg-emerald-50 text-emerald-900' : 'bg-rose-50 text-rose-900'}">
+      <b class="text-sm">${ok ? '✅ Right — most people pick A.' : '❌ Not quite. This is exactly how a monster is born.'}</b>
+      <p class="text-[12px] mt-1 text-slate-600">${ok ? 'Miss it once and it comes back like this:' : 'The answer was B: short quiz tonight, then again tomorrow.'}</p>
+    </div>
+    <div class="mt-3 rounded-2xl border border-rose-200 bg-white p-3 flex items-center gap-3">
+      <div class="text-4xl">👾</div>
+      <div class="flex-1"><b class="text-sm">Forgetling · “spacing effect”</b>
+        <div class="text-[11px] text-slate-500">Hatched from a missed question</div>
+        <div class="text-[11px] mt-1"><span class="nc-chip">due tomorrow</span> <span class="nc-chip">then 3 · 7 · 14 days</span></div></div>
+    </div>
+    <p class="text-[12px] text-slate-600 mt-3 leading-snug">That is the whole product: <b>your mistakes become your review schedule.</b> Catch it 5 times and it is tamed; skip it and it just sleeps.</p>
+    <button data-demo="own" class="mt-3 w-full rounded-xl bg-slate-900 text-white font-bold py-3 text-sm active:scale-95 transition">Build mine from my notes →</button>
+    <button data-demo="again" class="mt-2 w-full text-[11px] text-slate-500 underline">Replay the demo</button>`, 'Demo complete');
+}
+
+function renderDemo(el) {
+  const box = el.querySelector('#demo');
+  if (!box) return;
+  box.innerHTML = demoHtml();
+  box.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { demoPick = +b.dataset.pick; setDemo(el, 3); });
+  box.querySelectorAll('[data-demo]').forEach(b => b.onclick = () => {
+    const a = b.dataset.demo;
+    if (a === 'own') return startCapture('sample');
+    if (a === 'again') { demoPick = null; return setDemo(el, 0); }
+    setDemo(el, a === 'extract' ? 1 : 2);
+  });
+}
+
+function guestHome(el) {
+  const perks = [['⏱️', '60 seconds', 'to a quiz from your own material'], ['👾', 'Wrong answers', 'return as monsters, not red ink'], ['🎯', '12 minutes', 'a day, not a 3-hour cram']];
+  el.innerHTML = `<div class="p-4 md:p-8 space-y-6">
+    <section class="md:grid md:grid-cols-[1.02fr_.98fr] md:gap-10 md:items-center">
+      <div class="text-center md:text-left pt-2">
+        <span class="nc-chip">Free while in beta · no sign-up · 20-second demo</span>
+        <h1 class="text-[32px] md:text-[44px] leading-[1.06] font-black mt-3">Your notes become a game that <span class="text-indigo-600">remembers what you forget.</span></h1>
+        <p class="text-[15px] text-slate-600 mt-3 max-w-md mx-auto md:mx-0">Paste a lecture, a PDF or a YouTube link. Get the key points in seconds. Wrong answers hatch monsters — and they come back right before you'd forget them.</p>
+        <div class="hidden md:flex gap-2 mt-5">
+          <button data-demo-start class="rounded-xl bg-slate-900 text-white font-bold px-5 py-3 text-sm">▶ Play the demo</button>
+          <button data-cap="sample" class="rounded-xl border border-slate-300 bg-white font-semibold px-5 py-3 text-sm">Use my own notes</button>
+        </div>
+        <div class="mt-4 hidden md:block"><div class="text-[10px] uppercase tracking-widest text-slate-400 mb-1.5">or bring your own</div>${capRow()}</div>
+      </div>
+      <div id="demo" class="mt-5 md:mt-0"></div>
+      <div class="md:hidden mt-4 space-y-3">
+        <button data-demo-start class="w-full rounded-xl bg-slate-900 text-white font-bold py-3.5 text-sm">▶ Play the demo</button>
+        <div><div class="text-[10px] uppercase tracking-widest text-slate-400 mb-1.5 text-center">or bring your own</div>${capRow()}</div>
+      </div>
+    </section>
+
+    <section class="grid gap-2 md:grid-cols-3">
+      ${perks.map(([i, a, b]) => `<div class="bg-white/80 border border-slate-200 rounded-2xl p-3 flex items-center gap-3 md:block md:text-center">
+        <div class="text-2xl">${i}</div><div class="md:mt-1"><div class="text-[13px] font-bold leading-tight">${a}</div><div class="text-[11px] text-slate-500 leading-tight">${b}</div></div></div>`).join('')}
+    </section>
+
+    <section class="bg-white border border-slate-200 rounded-3xl p-4 md:p-6">
+      <div class="text-[10px] uppercase tracking-[0.16em] text-slate-400">How a session works</div>
+      <div class="mt-3 grid gap-3 md:grid-cols-3 text-sm">
+        <div><b>1 · Bring material</b><p class="text-[12px] text-slate-500 mt-1">Record, snap, drop a PDF or paste a YouTube link. Nothing is uploaded to us by default.</p></div>
+        <div><b>2 · Clear 3 rooms</b><p class="text-[12px] text-slate-500 mt-1">A swipe warm-up, then questions built from your own note — not a generic deck.</p></div>
+        <div><b>3 · Hunt your mistakes</b><p class="text-[12px] text-slate-500 mt-1">Every wrong answer becomes a monster with a due date. Catch it, tame it, keep it.</p></div>
+      </div>
+    </section>
+
+    <p class="text-center text-[11px] text-slate-400 pb-4">Notes stay in your browser · Ages 13+ · Built for AP, IB and university courses · <a href="terms.html" target="_blank" class="underline">Terms</a> · <a href="privacy.html" target="_blank" class="underline">Privacy</a></p>
+  </div>`;
+  demoPick = null; demoStep = 0;
+  renderDemo(el);
+  bindCaps(el);
+  el.querySelectorAll('[data-demo-start]').forEach(b => b.onclick = () => { el.querySelector('#demo').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+}
+
+/* ---------- signed-in home: one decision, one button ---------- */
 export function viewHome(el) {
-  if (!S.profile) return guestHome(el);
+  if (!S.profile || (isGuest() && !S.notes.length)) return guestHome(el);
   const p = S.prog, sc = sceneOf(S.profile.mode), due = dueMonsters().length;
-  const latest = S.notes.slice().reverse().slice(0, 3);
+  const latest = S.notes.slice().reverse()[0];
+
+  let today;
+  if (due) {
+    today = `<a href="#/monsters" class="block rounded-3xl p-4 text-white bg-gradient-to-br from-rose-500 to-rose-600 shadow-lg">
+      <div class="text-[11px] uppercase tracking-[0.16em] text-white/75">Today</div>
+      <div class="text-2xl font-black mt-0.5">${due} monster${due > 1 ? 's' : ''} awake</div>
+      <p class="text-[12px] text-white/85 mt-1">Catch them before they get comfortable — about 2 minutes.</p>
+      <span class="inline-block mt-3 bg-white text-rose-600 font-bold text-sm rounded-xl px-4 py-2">Catch them →</span></a>`;
+  } else if (latest) {
+    const m = mastery(latest);
+    today = `<a href="#/note/${latest.id}" class="block rounded-3xl p-4 bg-white border border-slate-200 shadow-sm">
+      <div class="text-[11px] uppercase tracking-[0.16em] text-slate-400">Today</div>
+      <div class="flex items-center gap-3 mt-1">
+        <span class="text-4xl">${BUILDINGS[buildingLevel(latest) - 1]}</span>
+        <span class="flex-1 min-w-0"><b class="block text-sm truncate">${esc(latest.title)}</b>
+          <span class="block text-[11px] text-slate-500">${m}% mastered · ${latest.questions.length} questions waiting</span>
+          <span class="mt-1 block">${bar(m, 'bg-emerald-500', 'h-1')}</span></span></div>
+      <span class="inline-block mt-3 bg-slate-900 text-white font-bold text-sm rounded-xl px-4 py-2">${m >= 80 ? 'Review again →' : 'Continue the run →'}</span></a>`;
+  } else {
+    today = `<div class="rounded-3xl p-4 bg-white border border-slate-200 shadow-sm">
+      <div class="text-[11px] uppercase tracking-[0.16em] text-slate-400">Start here</div>
+      <div class="text-xl font-black mt-0.5">Bring in one class</div>
+      <p class="text-[12px] text-slate-500 mt-1">Record, snap or paste. Your first quiz is ready in under a minute.</p></div>`;
+  }
+
   el.innerHTML = `<div class="p-4 space-y-4">
     <div class="flex items-end justify-between">
-      <div><div class="text-[11px] uppercase tracking-[0.16em] text-slate-400">${esc(sc.label)}</div><h1 class="text-xl font-bold mt-0.5">What did you sit through, ${esc(S.profile.name)}?</h1></div>
-      <a href="#/me" class="text-xs bg-white border rounded-full px-3 py-1.5 shrink-0">${sc.emoji} ${esc(sc.group)}</a>
+      <div><div class="text-[11px] uppercase tracking-[0.16em] text-slate-400">${isGuest() ? 'Guest · saved in this browser' : esc(sc.label)}</div>
+        <h1 class="text-2xl font-black mt-0.5">${latest ? `Welcome back${isGuest() ? '' : ', ' + esc(S.profile.name)}` : `What are we learning today${isGuest() ? '' : ', ' + esc(S.profile.name)}?`}</h1></div>
+      <a href="#/daily" class="shrink-0 text-[11px] font-semibold text-indigo-600">🧩 Daily</a>
     </div>
-    <div class="grid grid-cols-2 gap-2">${CAPTURES.map(c => capCard(c)).join('')}</div>
-    <p class="text-[11px] text-slate-400">Text stays in this browser. Only record or scan material you have the right to use, with everyone's permission.</p>
-    ${due ? `<a href="#/monsters" class="block bg-rose-50 border border-rose-200 rounded-2xl p-3 text-sm">👾 <b>${due} mistake monster${due > 1 ? 's' : ''}</b> awake from your notes — catch them in 2 minutes.</a>` : ''}
-    <div class="flex items-center justify-between"><h2 class="font-bold">Play now</h2><a href="#/play" class="text-xs text-indigo-600">All games →</a></div>
-    <div class="grid grid-cols-4 gap-2 text-center">
-      ${quick('⚡', 'Swipe', '#/swipe')}${quick('🕵️', 'Imposter', '#/imposter')}${quick('🧩', 'Daily', '#/daily')}${quick('🦹', 'Boss', '#/boss')}
-    </div>
-    <div class="flex items-center justify-between"><h2 class="font-bold">Your notes</h2><a href="#/notes" class="text-xs text-indigo-600">Library →</a></div>
-    ${latest.map(row).join('') || card(`<p class="text-sm text-slate-500">No notes yet. Tap a capture card above — your first note becomes a quest in under a minute.</p>`)}
-    <div class="grid grid-cols-3 gap-2 text-center text-sm">
-      ${card(`<div>🔥 ${p.streak}</div><div class="text-[10px] text-slate-500">streak</div>`, 'p-2')}
-      ${card(`<div>Lv ${level(p.xp)}</div><div class="text-[10px] text-slate-500">${p.xp} XP</div>`, 'p-2')}
-      ${card(`<div>🪙 ${p.coins}</div><div class="text-[10px] text-slate-500">coins</div>`, 'p-2')}
-    </div>
-    <a href="#/world" class="block text-center text-xs text-slate-500 py-2">✦ Visit your world · ${bossState().fighters} ${sc.unit} studying today →</a>
+    ${today}
+    <div>${capRow()}</div>
+    ${isGuest() ? `<a href="#/onboard" class="flex items-center gap-3 bg-slate-900 text-white rounded-2xl p-3"><span class="text-2xl">✨</span><span class="flex-1 text-sm"><b>Keep your progress</b><span class="block text-xs text-white/70">20-second setup unlocks AI boost, streaks and your city</span></span><i class="fa fa-angle-right"></i></a>` : ''}
+
+    <details class="bg-white border border-slate-200 rounded-2xl">
+      <summary class="px-4 py-3 text-sm font-semibold cursor-pointer flex items-center justify-between">More to play <span class="text-slate-400 text-xs">${S.notes.length} note${S.notes.length === 1 ? '' : 's'}</span></summary>
+      <div class="px-3 pb-3 space-y-2">
+        <div class="grid grid-cols-4 gap-2 text-center">
+          ${quick('⚡', 'Swipe', '#/swipe')}${quick('🕵️', 'Imposter', '#/imposter')}${quick('🦹', 'Boss', '#/boss')}${quick('🎁', 'Box', '#/box')}
+        </div>
+        <a href="#/notes" class="block text-center text-xs text-slate-500 py-1">Library · ${S.notes.length} notes →</a>
+        <a href="#/world" class="block text-center text-xs text-slate-500 py-1">✦ Visit your world · ${bossState().fighters} ${sc.unit} studying today →</a>
+      </div>
+    </details>
   </div>`;
-  el.querySelectorAll('[data-cap]').forEach(b => b.onclick = () => startCapture(b.dataset.cap));
+  bindCaps(el);
 }
 
 const SOURCE = { rec: '🎙 recording', photo: '📷 photo', doc: '📄 document', link: '🔗 captions' };
 export const sourceChip = n => `<span class="nc-chip">${SOURCE[n.source] || '📄 material'}</span>`;
 
-const quick = (icon, label, href) => `<a href="${href}" class="bg-white border rounded-2xl py-2 shadow-sm"><div class="text-2xl">${icon}</div><div class="text-[11px] font-semibold">${label}</div></a>`;
-
-function row(n) {
-  const m = mastery(n);
-  return `<a href="#/note/${n.id}" class="flex items-center gap-3 bg-white border border-slate-100 rounded-2xl p-3 shadow-sm">
-    <span class="text-3xl">${BUILDINGS[buildingLevel(n) - 1]}</span>
-    <span class="flex-1 min-w-0"><span class="block text-sm font-semibold truncate">${esc(n.title)}</span>
-    <span class="block text-[11px] text-slate-500">${sourceChip(n)} ${n.points.length} ideas · ${n.questions.length} puzzles</span>
-    <span class="mt-1 block">${bar(m, 'bg-emerald-500', 'h-1')}</span></span>
-    <span class="text-xs text-slate-400">${m}%</span></a>`;
-}
-
-function guestHome(el) {
-  el.innerHTML = `<div class="p-5 space-y-4">
-    <div class="pt-3">
-      <div class="text-[11px] uppercase tracking-[0.18em] text-slate-400">Study material, playable</div>
-      <h1 class="text-[28px] leading-[1.15] font-black mt-1">Bring in what you<br>sat through today.</h1>
-      <p class="text-sm text-slate-600 mt-2 max-w-sm">A lecture, a packed page, a policy briefing, a safety induction. NoteCity pulls out the key ideas, builds a puzzle set, and turns every mistake into a monster you have to catch.</p>
-    </div>
-    ${card(`<div class="grid grid-cols-2 gap-2">${CAPTURES.map(c => capCard(c)).join('')}</div>
-      <div class="mt-3">${btn('Play the sample first <i class="fa fa-arrow-right ml-1"></i>', 'data-try', 'w-full bg-indigo-600 text-white')}</div>`)}
-    <div class="grid grid-cols-3 gap-2 text-center">
-      <div class="bg-white/70 border border-slate-200 rounded-2xl p-2"><div class="text-lg">📄</div><div class="text-[11px] text-slate-600 leading-tight mt-1">Material in<br><b>any format</b></div></div>
-      <div class="bg-white/70 border border-slate-200 rounded-2xl p-2"><div class="text-lg">👾</div><div class="text-[11px] text-slate-600 leading-tight mt-1">Mistakes become<br><b>monsters</b></div></div>
-      <div class="bg-white/70 border border-slate-200 rounded-2xl p-2"><div class="text-lg">📚</div><div class="text-[11px] text-slate-600 leading-tight mt-1">Circles by<br><b>exam, not city</b></div></div>
-    </div>
-    <div class="bg-[#fffdf8] border border-slate-200 rounded-2xl p-4 text-sm text-slate-600">
-      <div class="display font-bold text-slate-900 mb-1">Why this isn't a note-taker</div>
-      <p>Other apps stop when the summary is written. Here the summary is the <i>start</i>: your material becomes a place with rooms to clear, a daily run and classmates to race — so recall happens by playing, not by re-reading.</p>
-    </div>
-    ${card(`<div class="text-xs text-slate-500"><b class="text-slate-700 text-sm">How it works</b>
-      <div class="mt-2 flex items-center gap-1.5 whitespace-nowrap overflow-hidden"><span>1️⃣ Bring material</span><span class="text-slate-300">→</span><span>2️⃣ Key ideas + puzzles</span><span class="text-slate-300">→</span><span>3️⃣ Play &amp; catch</span></div>
-      <div class="mt-2">Text is processed in your browser; nothing is uploaded. Ages 13+. Companies, agencies and community classes can use the same flow — those modes are 18+.</div></div>`)}
-    <p class="text-center text-[11px] text-slate-400">No account needed for the sample</p></div>`;
-  el.querySelectorAll('[data-cap]').forEach(b => b.onclick = () => { sessionStorage.setItem('nc_next', `#/add?t=${b.dataset.cap}`); go('#/onboard'); });
-  el.querySelector('[data-try]').onclick = () => { sessionStorage.setItem('nc_next', '#/add?t=sample'); go('#/onboard'); };
-}
+const quick = (icon, label, href) => `<a href="${href}" class="bg-white border border-slate-200 rounded-2xl py-2 shadow-sm"><div class="text-xl">${icon}</div><div class="text-[10px] font-semibold">${label}</div></a>`;
 
 // Notes library: every material the user brought in, grouped by what it is for.
 export function viewNotes(el) {
@@ -103,7 +213,7 @@ export function viewNotes(el) {
     <p class="text-[11px] text-slate-400">Tip: you can mix sources — errors get an instant re-quiz, the rest feed your circles.</p>
   </div>`;
   el.querySelector('[data-new]').onclick = () => go('#/add');
-  el.querySelectorAll('[data-cap]').forEach(b => b.onclick = () => startCapture(b.dataset.cap));
+  bindCaps(el);
 }
 
 function noteCard(n) {

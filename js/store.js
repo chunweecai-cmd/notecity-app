@@ -21,6 +21,7 @@ const fresh = () => ({
   boss: { week: '', dmg: 0 },
   weekStats: { id: '', answered: 0, correct: 0, tamed: 0 },
   letters: { week: '' },
+  box: { day: '', left: 0, last: '', lastDay: '', met: {} },   // blind box: daily mystery study buddy
   settings: { ai: { on: false, mode: 'proxy', base: '', key: '', model: '', consent: false }, shareMemory: false },
   session: { day: '', minutes: 0 }
 });
@@ -38,6 +39,16 @@ export const isTeen = () => S.profile?.age === 'teen';
 export const isWork = () => S.profile?.mode === 'work';
 export const isOrg = () => ['work', 'gov', 'community'].includes(S.profile?.mode);
 export const isPro = () => S.plan === 'pro';
+export const isGuest = () => !!S.profile?.guest;
+
+// Try first, fill in the form later: a restrictive (teen-level, no AI) local profile; onboarding upgrades it.
+export function ensureGuest() {
+  if (!S.profile && !sessionStorage.getItem('nc_blocked')) {
+    S.profile = { name: 'Guest', region: 'OT', age: 'teen', mode: 'school', dept: '', guest: true, createdAt: Date.now() };
+    save();
+  }
+  return !!S.profile;
+}
 export const uid = () => Math.random().toString(36).slice(2, 10);
 
 export function weekId(d = new Date()) {

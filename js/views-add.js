@@ -1,5 +1,5 @@
 // Add a note: 4 inputs (record / photo / text & PDF / captions) -> one generation pipeline.
-import { S, save, quota, useQuota, isPro, isTeen } from './store.js';
+import { S, save, quota, useQuota, isPro, isTeen, isGuest } from './store.js';
 import { esc, go, toast, btn, card, bar } from './ui.js';
 import { SAMPLES } from './data.js';
 import { sceneOf } from './scenes.js';
@@ -53,7 +53,8 @@ export function viewAdd(el) {
   const no = el.querySelector('[data-aino]');
   if (no) no.onclick = () => { sessionStorage.setItem('nc_ai_offer', 'no'); el.querySelector('#aiOffer').remove(); };
   pane(el.querySelector('#pane'), ta, count);
-  if (q.get('t') === 'sample') el.querySelector('#sample').click();
+  // Sample is our own text, so the copyright tick is pre-checked: one tap from the home page to a ready quest.
+  if (q.get('t') === 'sample') { el.querySelector('#sample').click(); el.querySelector('#own').checked = true; }
 }
 
 function quotaLine(kind) {
@@ -149,6 +150,7 @@ function pane(p, ta, count) {
 
 // One-tap opt-in to the shared endpoint. The button itself is the consent, so the provider is named on the card.
 function aiOffer() {
+  if (isGuest()) return `<a href="#/onboard" class="block text-xs text-slate-500 bg-white border border-slate-100 rounded-2xl p-3"><i class="fa fa-magic text-indigo-600 mr-1"></i> Want smarter notes? <b class="text-indigo-600">20-second setup unlocks AI boost →</b></a>`;
   if (aiReady() || isTeen() || sessionStorage.getItem('nc_ai_offer') === 'no') return '';
   return card(`<div id="aiOffer"><div class="font-semibold text-sm"><i class="fa fa-magic text-indigo-600 mr-1"></i> Smarter notes with AI boost?</div>
     <p class="text-xs text-slate-600 mt-1">Better summaries, key ideas and feedback on your explanations. Free, no key needed.

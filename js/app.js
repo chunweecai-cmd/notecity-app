@@ -1,5 +1,5 @@
 // Router + app shell (header stats, bottom nav) + teen break reminder.
-import { S, save, isTeen } from './store.js';
+import { S, save, isTeen, ensureGuest } from './store.js';
 import { esc, modal, today } from './ui.js';
 import { level } from './game.js';
 import { viewHome, viewNotes } from './views-home.js';
@@ -13,6 +13,7 @@ import { viewSocial, viewNpc } from './views-social.js';
 import { viewTwin, viewGuestTwin } from './views-twin.js';
 import { viewOnboard, viewMe, viewPrivacy, viewSettings } from './views-me.js';
 import { viewPricing, viewAdmin, viewLegal } from './views-pay.js';
+import { viewBox } from './blindbox.js';
 
 // [pattern, view, guest-allowed]
 const ROUTES = [
@@ -39,6 +40,7 @@ const ROUTES = [
   [/^\/letter$/, viewLetter],
   [/^\/social$/, viewSocial],
   [/^\/npc\/(\w+)$/, viewNpc],
+  [/^\/box$/, viewBox],
   [/^\/me$/, viewMe],
   [/^\/privacy$/, viewPrivacy],
   [/^\/settings$/, viewSettings],
@@ -46,10 +48,12 @@ const ROUTES = [
   [/^\/admin$/, viewAdmin]
 ];
 
-const NAV = [['#/', 'fa-home', 'Home'], ['#/notes', 'fa-book', 'Library'], ['#/play', 'fa-gamepad', 'Arcade'], ['#/social', 'fa-users', 'Circles'], ['#/me', 'fa-user', 'Me']];
+const NAV = [['#/', 'fa-home', 'Home'], ['#/notes', 'fa-book', 'Library'], ['#/play', 'fa-gamepad', 'Arcade'], ['#/me', 'fa-user', 'Me']];
 
 function shell(path, guest) {
   const head = document.getElementById('head'), nav = document.getElementById('nav');
+  // The guest landing gets a wide canvas on desktop; app screens stay phone-width.
+  document.body.classList.toggle('nc-wide', path === '/' && !S.profile);
   const brand = `<a href="#/" class="flex items-center gap-1.5 flex-1"><span class="text-lg">✦</span><span class="display font-black text-[17px] text-slate-900 tracking-tight">NoteCity</span></a>`;
   // Guest shell only when there is no profile. `guest` routes (home, onboard, challenge links) are still
   // full destinations for signed-in users, so they keep the stats header and the bottom nav.
@@ -62,7 +66,7 @@ function shell(path, guest) {
   head.innerHTML = `<div class="px-4 py-2.5 flex items-center gap-3 text-sm">${brand}
     <span title="Streak">🔥${p.streak}</span><span title="Coins">🪙${p.coins}</span><span class="bg-indigo-100 text-indigo-700 rounded-full px-2 font-semibold">Lv ${level(p.xp)}</span><span class="nc-chip">beta</span></div>`;
   const top = '/' + (path.split('/')[1] || '');
-  const active = { '/': '#/', '/world': '#/', '/letter': '#/', '/notes': '#/notes', '/add': '#/notes', '/note': '#/notes', '/play': '#/play', '/quiz': '#/play', '/monsters': '#/play', '/daily': '#/play', '/boss': '#/play', '/swipe': '#/play', '/imposter': '#/play', '/season': '#/play', '/shop': '#/play', '/social': '#/social', '/circles': '#/social', '/npc': '#/social', '/twin': '#/social' }[top] || '#/me';
+  const active = { '/': '#/', '/world': '#/', '/letter': '#/', '/notes': '#/notes', '/add': '#/notes', '/note': '#/notes', '/play': '#/play', '/quiz': '#/play', '/monsters': '#/play', '/daily': '#/play', '/boss': '#/play', '/swipe': '#/play', '/imposter': '#/play', '/season': '#/play', '/shop': '#/play', '/social': '#/play', '/circles': '#/play', '/npc': '#/play', '/box': '#/play', '/twin': '#/play' }[top] || '#/me';
   nav.classList.remove('hidden');
   nav.innerHTML = NAV.map(([h, icon, label]) => `<a href="${h}" class="flex-1 text-center py-2 text-[11px] ${h === active ? 'text-indigo-600 font-semibold' : 'text-slate-400'}"><i class="fa ${icon} text-lg block"></i>${label}</a>`).join('');
 }
@@ -73,8 +77,9 @@ function route() {
   for (const [re, fn, guest] of ROUTES) {
     const m = path.match(re);
     if (!m) continue;
-    if (!guest && !S.profile) { location.hash = '#/onboard'; return; }
-    if (path === '/onboard' && S.profile) { location.hash = '#/'; return; }
+    // Capture links (#/add?t=…) open straight into the tool with a guest profile; the setup form comes later.
+    if (!guest && !S.profile && !(path === '/add' && ensureGuest())) { location.hash = '#/onboard'; return; }
+    if (path === '/onboard' && S.profile && !S.profile.guest) { location.hash = '#/'; return; }
     shell(path, guest);
     window.scrollTo(0, 0);
     try { fn(view, ...m.slice(1)); } catch (err) { console.error(err); view.innerHTML = `<div class="p-6 text-sm text-rose-600">Something went wrong: ${esc(err.message)}</div>`; }
@@ -96,7 +101,7 @@ function tick() {
 }
 
 // New-deploy notice: static hosts cache old JS; offer a one-click refresh instead of a mystery.
-const BUILD = '20261203a';
+const BUILD = '20261203b';
 async function checkBuild() {
   if (document.getElementById('nc-build')) return;
   try {

@@ -13,7 +13,7 @@ const sel = (id, opts) => `<select id="${id}" class="w-full border rounded-xl px
 export function viewOnboard(el) {
   if (sessionStorage.getItem('nc_blocked')) return blocked(el, sessionStorage.getItem('nc_blocked'));
   el.innerHTML = `<div class="p-5 space-y-4 max-w-md mx-auto">
-    <div class="text-center"><div class="text-6xl">✦</div><h1 class="text-2xl font-black">NoteCity</h1><p class="text-sm text-slate-500">Turn a talk, a page or a document into study notes and games.</p></div>
+    <div class="text-center"><div class="text-6xl">✦</div><h1 class="text-2xl font-black">${S.profile?.guest ? 'Keep your progress' : 'NoteCity'}</h1><p class="text-sm text-slate-500">${S.profile?.guest ? 'Your notes stay. This unlocks AI boost, streaks and your city.' : 'Turn a talk, a page or a document into study notes and games.'}</p></div>
     <label class="block text-sm font-semibold">Nickname<input id="name" maxlength="20" class="mt-1 w-full border rounded-xl px-3 py-2 text-sm font-normal" placeholder="e.g. Sky (no full name needed)"></label>
     <label class="block text-sm font-semibold">Where do you live?${sel('region', REGIONS)}</label>
     <label class="block text-sm font-semibold">How old are you?${sel('age', AGES)}</label>
@@ -21,7 +21,7 @@ export function viewOnboard(el) {
     <div class="grid grid-cols-2 gap-2">${Object.entries(SCENES).map(([id, s], i) => `<label class="border rounded-xl p-3 text-sm flex gap-2"><input type="radio" name="mode" value="${id}" ${i ? '' : 'checked'}>${s.emoji} ${esc(s.label)}</label>`).join('')}</div>
     <div id="deptBox" class="hidden"><label class="block text-sm font-semibold">Team / department${sel('dept', DEPARTMENTS.map(d => [d, d]))}</label></div>
     <label class="flex gap-2 text-xs"><input type="checkbox" id="terms">I agree to the <a href="terms.html" target="_blank" class="text-indigo-600 underline">Terms</a> and <a href="privacy.html" target="_blank" class="text-indigo-600 underline">Privacy Policy</a>. I understand NoteCity's characters are AI, not people.</label>
-    ${btn('Build my city', 'data-go', 'w-full bg-indigo-600 text-white')}
+    ${btn(S.profile?.guest ? 'Save &amp; continue' : 'Start learning', 'data-go', 'w-full bg-indigo-600 text-white')}
     <p class="text-[11px] text-slate-400 text-center">Prototype: everything is stored only in this browser. No account, no tracking, no ads.</p></div>`;
   el.querySelectorAll('[name=mode]').forEach(r => r.onchange = () => el.querySelector('#deptBox').classList.toggle('hidden', !['work', 'gov'].includes(r.value) || !r.checked));
   el.querySelector('[data-go]').onclick = () => {
@@ -30,8 +30,8 @@ export function viewOnboard(el) {
     if (!name || !region || !age) return toast('Please fill in nickname, location and age');
     if (!el.querySelector('#terms').checked) return toast('Please accept the terms to continue');
     // Neutral age gate: block and remember for this session so the answer can't simply be changed (COPPA / UK Children's Code).
-    if (age === 'u13') { sessionStorage.setItem('nc_blocked', 'u13'); return blocked(el, 'u13'); }
-    if (region === 'EU' && age === '13') { sessionStorage.setItem('nc_blocked', 'eu'); return blocked(el, 'eu'); }
+    if (age === 'u13') { sessionStorage.setItem('nc_blocked', 'u13'); S.profile = null; save(); return blocked(el, 'u13'); }
+    if (region === 'EU' && age === '13') { sessionStorage.setItem('nc_blocked', 'eu'); S.profile = null; save(); return blocked(el, 'eu'); }
     if (isOrgScene(mode) && age !== '18') return toast('Workplace and community scenes are for adults (18+). Choose School / university instead.');
     S.profile = { name, region, age: age === '18' ? 'adult' : 'teen', mode, dept: ['work', 'gov'].includes(mode) ? v('dept') || DEPARTMENTS[0] : '', createdAt: Date.now() };
     save();

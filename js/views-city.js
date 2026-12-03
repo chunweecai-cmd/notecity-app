@@ -61,24 +61,24 @@ export function viewNote(el, id) {
       <h1 class="text-xl font-bold leading-tight">${esc(n.title)}</h1>
       <div class="text-xs text-slate-500">${d.name} · ${n.points.length} key ideas · ${n.questions.length} questions · <span class="bg-slate-100 px-1 rounded">${n.engine === 'ai' ? 'AI-generated' : 'auto-generated'}</span></div></div></div>
     <div><div class="flex justify-between text-xs mb-1"><span>Mastery</span><span>${m}%</span></div>${bar(m, 'bg-emerald-500')}</div>
-    <div class="bg-[#fffdf8] border border-slate-200 rounded-2xl p-3">
-      <div class="flex items-baseline justify-between"><div class="display font-bold text-slate-900">Your 12-minute route</div><span class="text-[10px] text-slate-400">repeat until mastery 80%</span></div>
-      <div class="mt-2 space-y-1.5 text-sm">
-        <a href="#/swipe/${n.id}" class="flex items-center gap-2"><span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-[10px] flex items-center justify-center shrink-0">1</span><span class="flex-1">60-second swipe — warm up on what you know</span><span class="text-slate-300">›</span></a>
-        <a href="#/quiz/dungeon/${n.id}" class="flex items-center gap-2"><span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-[10px] flex items-center justify-center shrink-0">2</span><span class="flex-1">Clear the rooms — wrong answers hatch monsters</span><span class="text-slate-300">›</span></a>
-        <a href="#/monsters" class="flex items-center gap-2"><span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-[10px] flex items-center justify-center shrink-0">3</span><span class="flex-1">Catch every monster before it cools down</span><span class="text-slate-300">›</span></a>
+    <a href="#/quiz/dungeon/${n.id}" class="block w-full text-center bg-indigo-600 text-white font-bold rounded-2xl py-3.5 shadow active:scale-95 transition">▶ Start the 3-room run</a>
+    <div class="flex justify-between text-[11px] text-slate-500 px-1">
+      <a href="#/swipe/${n.id}" class="underline">60-second warm-up</a>
+      <a href="#/monsters" class="underline">Catch monsters due today</a>
+    </div>
+    <details class="bg-white border border-slate-200 rounded-2xl">
+      <summary class="px-4 py-3 text-sm font-semibold cursor-pointer flex items-center justify-between">More ways to play <span class="text-slate-400 text-xs">7 modes</span></summary>
+      <div class="grid grid-cols-2 gap-2 px-3 pb-3">
+        ${act('⚡', 'Swipe round', '60 seconds · combos', `#/swipe/${n.id}`)}
+        ${act('🕵️', 'Find the imposter', 'one sentence is wrong', `#/imposter/${n.id}`)}
+        ${act('⚔️', 'Dungeon', '3 rooms · boss', `#/quiz/dungeon/${n.id}`)}
+        ${act('🤝', 'Duo quest', `with ${NPCS[d.npc].name}`, `#/quiz/duo/${n.id}`)}
+        ${act('👻', 'Ghost battle', 'race a classmate', `#/quiz/ghost/${n.id}`)}
+        ${act('🧠', 'Note twin', 'ask your notes', `#/twin/${n.id}`)}
+        ${act('📽️', 'Live mode', 'project for class', `#/live/${n.id}`)}
+        <button data-challenge class="text-left bg-white border rounded-2xl p-3"><div class="text-2xl">🔗</div><div class="font-semibold text-sm">Challenge link</div><div class="text-[11px] text-slate-500">friends play, no sign-up</div></button>
       </div>
-    </div>
-    <div class="grid grid-cols-2 gap-2">
-      ${act('⚡', 'Swipe round', '60 seconds · combos', `#/swipe/${n.id}`)}
-      ${act('🕵️', 'Find the imposter', 'one sentence is wrong', `#/imposter/${n.id}`)}
-      ${act('⚔️', 'Dungeon', '3 rooms · boss', `#/quiz/dungeon/${n.id}`)}
-      ${act('🤝', 'Duo quest', `with ${NPCS[d.npc].name}`, `#/quiz/duo/${n.id}`)}
-      ${act('👻', 'Ghost battle', 'race a classmate', `#/quiz/ghost/${n.id}`)}
-      ${act('🧠', 'Note twin', 'ask your notes', `#/twin/${n.id}`)}
-      ${act('📽️', 'Live mode', 'project for class', `#/live/${n.id}`)}
-      <button data-challenge class="text-left bg-white border rounded-2xl p-3"><div class="text-2xl">🔗</div><div class="font-semibold text-sm">Challenge link</div><div class="text-[11px] text-slate-500">friends play, no sign-up</div></button>
-    </div>
+    </details>
     ${card(`<div class="font-semibold mb-2">Summary <span class="text-[10px] text-slate-400">(${n.engine === 'ai' ? 'AI-generated' : 'extracted from your text'} — check before relying on it)</span></div><ul class="list-disc pl-5 text-sm space-y-1">${n.summary.map(s => `<li>${esc(s)}</li>`).join('')}</ul>`)}
     ${card(`<div class="font-semibold mb-2">Key ideas</div>${n.points.map(pt => `<details class="py-1 text-sm"><summary class="cursor-pointer"><b>${esc(pt.term)}</b> ${'⭐'.repeat(n.mastery?.[pt.id] || 0)}</summary><div class="text-slate-600 mt-1 pl-4">${esc(pt.sentence)}</div></details>`).join('')}`)}
     <div class="flex gap-2 flex-wrap">${btn('<i class="fa fa-image mr-1"></i> Share card', 'data-card', 'bg-white border text-slate-700')}

@@ -12,6 +12,21 @@ import { decode, emojiGrid, shareText, appUrl } from './share.js';
 const back = (href, label) => `<a href="${href}" class="text-sm text-slate-500"><i class="fa fa-angle-left"></i> ${label}</a>`;
 const tile = (icon, title, sub, href) => `<a href="${href}" class="bg-white border rounded-2xl p-4 flex items-center gap-3"><div class="text-3xl">${icon}</div><div><div class="font-semibold">${title}</div><div class="text-xs text-slate-500">${sub}</div></div></a>`;
 
+// One-tap calendar file: the review schedule works even when the tab is closed.
+const tomorrowMorning = () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(8, 0, 0, 0); return d; };
+function downloadIcs(title, date) {
+  const dt = x => x.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+  const end = new Date(date.getTime() + 15 * 60000);
+  const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//NoteCity//EN', 'BEGIN:VEVENT',
+    `UID:${Date.now()}@notecity`, `DTSTAMP:${dt(new Date())}`, `DTSTART:${dt(date)}`, `DTEND:${dt(end)}`,
+    'SUMMARY:NoteCity — catch your monsters', `DESCRIPTION:${String(title).replace(/[\r\n]/g, ' ')}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([body], { type: 'text/calendar' }));
+  a.download = 'notecity-reminder.ics';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
 export function viewPlayHub(el) {
   const due = dueMonsters().length, b = bossState();
   el.innerHTML = `<div class="p-4 space-y-3"><h1 class="text-xl font-bold">Play</h1>
@@ -22,6 +37,7 @@ export function viewPlayHub(el) {
     ${tile('🦹', `${sceneOf(S.profile?.mode).group === 'class' ? 'Class' : 'Team'} defense`, `Boss HP ${b.hp}/${b.max}`, '#/boss')}
     ${tile('🎟️', 'Season pass', 'Cosmetic rewards for playing', '#/season')}
     ${tile('🛠️', 'Decorate your city', `🪙 ${S.prog.coins} coins`, '#/shop')}
+    ${tile('👥', 'Circles & challenge links', 'Study with friends — no sign-up to play', '#/social')}
     <h2 class="font-bold pt-2">Your notes</h2>
     ${S.notes.map(n => tile('⚔️', esc(n.title), `${n.questions.length} questions`, `#/note/${n.id}`)).join('') || card('<p class="text-sm">No notes yet. <a href="#/add" class="text-indigo-600">Add one</a> to unlock quests.</p>')}
   </div>`;
@@ -32,6 +48,7 @@ export function viewQuiz(el, mode, id) {
   if (!n) return go('#/');
   const d = districtList().find(x => x.id === n.district) || districtList()[4];
   try { window.ncHit && window.ncHit('quiz'); } catch {}
+  const before = new Set(S.monsters.map(m => m.qid));
   const opts = { title: n.title, npcId: d.npc, mode, rooms: dungeon(n.questions) };
   if (mode === 'ghost') {
     const qs = shuffle(objective(n.questions)).slice(0, 6);
@@ -43,10 +60,22 @@ export function viewQuiz(el, mode, id) {
   opts.onDone = (res, box) => {
     if (mode === 'duo') { befriend(d.npc, 3); toast(`${NPCS[d.npc].name} likes questing with you ❤`); }
     const score = res.filter(Boolean).length;
-    box.innerHTML = `${btn('<i class="fa fa-share-alt mr-1"></i> Share', 'data-share')} ${btn('Again', 'data-again', 'bg-white border text-slate-700')} ${btn('Back', 'data-back', 'bg-white border text-slate-700')}`;
+    const born = S.monsters.filter(m => !before.has(m.qid));
+    const firstDue = born.length ? new Date(Math.min(...born.map(m => m.due))) : null;
+    const when = firstDue ? firstDue.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) : '';
+    box.innerHTML = `${born.length ? `<div class="w-full rounded-2xl border border-rose-200 bg-rose-50 p-3 text-left">
+        <b class="text-sm">🥚 ${born.length} monster${born.length > 1 ? 's' : ''} hatched</b>
+        <p class="text-[12px] text-slate-600 mt-1">Due ${when}, then again in 3, 7 and 14 days. That is spaced repetition doing the work for you.</p>
+        <div class="flex flex-wrap gap-2 mt-2">${btn('⏰ Add a reminder', 'data-ics', 'bg-white border text-slate-700')}${btn('See monsters', 'data-mons', 'bg-rose-600 text-white')}</div></div>`
+      : `<div class="w-full rounded-2xl border border-emerald-200 bg-emerald-50 p-3 text-left text-sm"><b>Clean run — nothing hatched.</b><div class="text-[12px] text-slate-600 mt-1">Wrong answers are what feed your review schedule, so this one is already safe.</div></div>`}
+      <div class="flex flex-wrap gap-2 justify-center">${btn('<i class="fa fa-share-alt mr-1"></i> Share', 'data-share')} ${btn('Again', 'data-again', 'bg-white border text-slate-700')} ${btn('Back', 'data-back', 'bg-white border text-slate-700')}</div>`;
     box.querySelector('[data-share]').onclick = () => shareText(`NoteCity · ${n.title}\n${emojiGrid(res)} ${score}/${res.length}`, appUrl('/'));
     box.querySelector('[data-again]').onclick = () => viewQuiz(el, mode, id);
     box.querySelector('[data-back]').onclick = () => go(`#/note/${id}`);
+    const ics = box.querySelector('[data-ics]');
+    if (ics) ics.onclick = () => { downloadIcs(n.title, firstDue || tomorrowMorning()); toast('Reminder downloaded — open it to add to your calendar'); };
+    const mons = box.querySelector('[data-mons]');
+    if (mons) mons.onclick = () => go('#/monsters');
   };
   runQuiz(el, opts);
 }
