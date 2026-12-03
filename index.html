@@ -32,7 +32,7 @@
   </script>
   <script>
     // Print the build into the page so a cached tab is obvious at a glance.
-    document.documentElement.dataset.build = '20261203c';
+    document.documentElement.dataset.build = '20261203d';
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" onerror="this.onerror=null;this.href='https://cdn.bootcdn.net/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css'">
   <style>
@@ -51,6 +51,9 @@
     @keyframes nc-pop { 0% { transform: scale(.6) rotate(-6deg); opacity: 0; } 70% { transform: scale(1.04); } 100% { transform: none; opacity: 1; } }
     .nc-pop { animation: nc-pop .5s ease-out; }
     .nc-chip { border: 1px solid #e2d9cb; background: #fffdf8; border-radius: 999px; padding: 2px 10px; font-size: 11px; color: #5f5548; }
+    @keyframes nc-wobble { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+    .nc-wobble { animation: nc-wobble 2.6s ease-in-out infinite; transform-origin: 50% 82%; }
+    @media (prefers-reduced-motion: reduce) { .nc-wobble, .nc-pop { animation: none !important; } }
   </style>
   <script type="application/ld+json">
   {

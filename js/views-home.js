@@ -43,6 +43,35 @@ const DEMO_Q = {
   answer: 1
 };
 let demoStep = 0, demoPick = null;
+let autoOn = false, autoTimer = null, autoStarted = false;
+const AUTO_DELAY = [1800, 1700, 2400, 0];
+const stopAuto = () => { autoOn = false; clearTimeout(autoTimer); };
+
+const MONSTER_LINE = [
+  'This is where a lecture becomes a game.',
+  'Key points first — from your material, not a generic deck.',
+  'One question. Getting it wrong is the point.',
+  'Meet your monster. It comes back tomorrow.'
+];
+
+// A tiny character, drawn inline: egg → cracked → hatched. It carries the page's only real visual identity.
+const monsterArt = () => {
+  if (demoStep < 2) return `<svg viewBox="0 0 100 100" class="w-full h-full nc-wobble" aria-hidden="true">
+    <ellipse cx="50" cy="78" rx="20" ry="4" fill="#e2d9cb" opacity=".5"/>
+    <ellipse cx="50" cy="54" rx="25" ry="31" fill="#fffdf8" stroke="#cbbfae" stroke-width="2.5"/>
+    <path d="M33 44 l8 6 -6 5 9 4" fill="none" stroke="#cbbfae" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="41" cy="54" r="1.6" fill="#9c8f7d"/><circle cx="59" cy="54" r="1.6" fill="#9c8f7d"/>
+  </svg>`;
+  return `<svg viewBox="0 0 100 100" class="w-full h-full nc-pop" aria-hidden="true">
+    <path d="M50 6 l5 9 11-3 -3 11 9 5 -9 5 3 11 -11-3 -5 9 -5-9 -11 3 3-11 -9-5 9-5 -3-11 11 3z" fill="#f43f5e" opacity=".14"/>
+    <ellipse cx="50" cy="85" rx="24" ry="4" fill="#e2d9cb" opacity=".45"/>
+    <path d="M24 66 q0-27 26-27 t26 27 q0 15-26 15 t-26-15z" fill="#f43f5e"/>
+    <path d="M30 42 l-6-9 11 3z" fill="#f43f5e"/><path d="M70 42 l6-9 -11 3z" fill="#f43f5e"/>
+    <circle cx="40" cy="55" r="5.5" fill="#fffdf8"/><circle cx="60" cy="55" r="5.5" fill="#fffdf8"/>
+    <circle cx="41" cy="56" r="2.4" fill="#241f1a"/><circle cx="61" cy="56" r="2.4" fill="#241f1a"/>
+    <path d="M43 69 q7 6 14 0" stroke="#fffdf8" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+  </svg>`;
+};
 const setDemo = (el, step) => {
   demoStep = step;
   try {
@@ -57,6 +86,10 @@ function demoShell(inner, tag = 'Live demo · no sign-up') {
   return `<div class="bg-white border border-slate-200 rounded-3xl shadow-xl overflow-hidden">
     <div class="flex items-center gap-2 px-4 py-2.5 bg-[#fffdf8] border-b border-slate-200 text-[11px] text-slate-500">
       <span class="w-2 h-2 rounded-full bg-emerald-400"></span>${tag}<span class="ml-auto">20 sec</span></div>
+    <div class="flex items-center gap-3 px-4 pt-3">
+      <div class="w-14 h-14 shrink-0">${monsterArt()}</div>
+      <p class="text-[11px] text-slate-500 leading-snug">${MONSTER_LINE[demoStep]}</p>
+    </div>
     <div class="p-4 md:p-5">${inner}</div></div>`;
 }
 const lecture = (small = false) => `<div class="rounded-2xl bg-[#fffdf8] border border-slate-200 p-3 ${small ? 'max-h-24 overflow-hidden' : ''}">
@@ -96,10 +129,22 @@ function demoHtml() {
     <button data-demo="again" class="mt-2 w-full text-[11px] text-slate-500 underline">Replay the demo</button>`, 'Demo complete');
 }
 
+function autoStep(el) {
+  clearTimeout(autoTimer);
+  if (!autoOn || demoStep >= 3) return;
+  autoTimer = setTimeout(() => {
+    const box = el.querySelector('#demo');
+    if (!box || !document.body.contains(box)) return stopAuto();
+    if (demoStep === 2) { demoPick = 0; setDemo(el, 3); }
+    else setDemo(el, demoStep + 1);
+  }, AUTO_DELAY[demoStep] || 1500);
+}
+
 function renderDemo(el) {
   const box = el.querySelector('#demo');
   if (!box) return;
   box.innerHTML = demoHtml();
+  box.onpointerdown = stopAuto;
   box.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { demoPick = +b.dataset.pick; setDemo(el, 3); });
   box.querySelectorAll('[data-demo]').forEach(b => b.onclick = () => {
     const a = b.dataset.demo;
@@ -107,6 +152,7 @@ function renderDemo(el) {
     if (a === 'again') { demoPick = null; return setDemo(el, 0); }
     setDemo(el, a === 'extract' ? 1 : 2);
   });
+  if (autoOn) autoStep(el);
 }
 
 function guestHome(el) {
@@ -115,10 +161,18 @@ function guestHome(el) {
     <section class="md:grid md:grid-cols-[1.02fr_.98fr] md:gap-10 md:items-center">
       <div class="text-center md:text-left pt-2">
         <span class="nc-chip">Free while in beta · no sign-up · 20-second demo</span>
-        <h1 class="text-[32px] md:text-[44px] leading-[1.06] font-black mt-3">Your notes become a game that <span class="text-indigo-600">remembers what you forget.</span></h1>
-        <p class="text-[15px] text-slate-600 mt-3 max-w-md mx-auto md:mx-0">Paste a lecture, a PDF or a YouTube link. Get the key points in seconds. Wrong answers hatch monsters — and they come back right before you'd forget them.</p>
-        <div class="hidden md:flex gap-2 mt-5">
-          <button data-demo-start class="rounded-xl bg-slate-900 text-white font-bold px-5 py-3 text-sm">▶ Play the demo</button>
+        <h1 class="text-[30px] md:text-[42px] leading-[1.05] font-black mt-3">Your mistakes become <span class="text-indigo-600">monsters.</span><br class="hidden md:block"> Monsters become memory.</h1>
+        <p class="text-[15px] text-slate-600 mt-3 max-w-md mx-auto md:mx-0">Paste a lecture, a PDF or a YouTube link. Key points in seconds — then a quiz that remembers what you missed.</p>
+        <div class="flex flex-wrap gap-1.5 justify-center md:justify-start mt-3">
+          ${['AP Psychology', 'IB Biology', 'Organic Chemistry', 'USMLE Step 1'].map(t => `<span class="nc-chip">${t}</span>`).join('')}
+        </div>
+        <div class="mt-4 grid grid-cols-2 gap-2 max-w-sm mx-auto md:mx-0 text-left">
+          <div class="rounded-xl border border-slate-200 bg-white/70 px-3 py-2"><div class="text-[10px] text-slate-400">Reread 4×</div><div class="text-lg font-black">42%</div><div class="text-[10px] text-slate-500 leading-tight">remembered after a week</div></div>
+          <div class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2"><div class="text-[10px] text-rose-500">Quiz once</div><div class="text-lg font-black text-rose-600">56%</div><div class="text-[10px] text-slate-500 leading-tight">same test, same week</div></div>
+        </div>
+        <p class="text-[10px] text-slate-400 mt-1">Roediger &amp; Karpicke, 2006 · the testing effect</p>
+        <div class="hidden md:flex gap-2 mt-4">
+          <button data-demo-start class="rounded-xl bg-slate-900 text-white font-bold px-5 py-3 text-sm">▶ Try a sample lecture</button>
           <button data-cap="sample" class="rounded-xl border border-slate-300 bg-white font-semibold px-5 py-3 text-sm">Use my own notes</button>
         </div>
         <div class="mt-4 hidden md:block"><div class="text-[10px] uppercase tracking-widest text-slate-400 mb-1.5">or bring your own</div>${capRow()}</div>
@@ -126,14 +180,13 @@ function guestHome(el) {
       </div>
       <div id="demo" class="mt-5 md:mt-0"></div>
       <div class="md:hidden mt-4 space-y-3">
-        <button data-demo-start class="w-full rounded-xl bg-slate-900 text-white font-bold py-3.5 text-sm">▶ Play the demo</button>
+        <button data-demo-start class="w-full rounded-xl bg-slate-900 text-white font-bold py-3.5 text-sm">▶ Try a sample lecture</button>
         <div><div class="text-[10px] uppercase tracking-widest text-slate-400 mb-1.5 text-center">or bring your own</div>${capRow()}</div>
-        <p class="text-[11px] text-slate-500 text-center">🔒 Notes stay on this device · AI is opt-in · Delete anytime</p>
       </div>
     </section>
 
     <section class="grid gap-2 md:grid-cols-3">
-      ${perks.map(([i, a, b]) => `<div class="bg-white/80 border border-slate-200 rounded-2xl p-3 flex items-center gap-3 md:block md:text-center">
+      ${perks.map(([i, a, b]) => `<div class="flex items-center gap-3 md:block md:text-center py-2">
         <div class="text-2xl">${i}</div><div class="md:mt-1"><div class="text-[13px] font-bold leading-tight">${a}</div><div class="text-[11px] text-slate-500 leading-tight">${b}</div></div></div>`).join('')}
     </section>
 
@@ -161,9 +214,23 @@ function guestHome(el) {
     <p class="text-center text-[11px] text-slate-400 pb-4">Notes stay in your browser · Ages 13+ · Built for AP, IB and university courses · <a href="terms.html" target="_blank" class="underline">Terms</a> · <a href="privacy.html" target="_blank" class="underline">Privacy</a></p>
   </div>`;
   demoPick = null; demoStep = 0;
+  autoOn = false; autoStarted = false; clearTimeout(autoTimer);
   renderDemo(el);
   bindCaps(el);
   el.querySelectorAll('[data-demo-start]').forEach(b => b.onclick = () => { el.querySelector('#demo').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+
+  // One silent pass the moment the card is on screen; any touch hands control over.
+  const demoBox = el.querySelector('#demo');
+  if (demoBox && 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const io = new IntersectionObserver(entries => {
+      if (!entries.some(e => e.isIntersecting) || autoStarted) return;
+      autoStarted = true;
+      autoOn = true;
+      autoStep(el);
+      io.disconnect();
+    }, { threshold: 0.45 });
+    io.observe(demoBox);
+  }
 }
 
 /* ---------- signed-in home: one decision, one button ---------- */
