@@ -120,8 +120,9 @@ function cleanMessages(msgs) {
 }
 
 // --- lightweight, privacy-free visit counting (no IP, no cookie, aggregate only) ---
-// POST /api/hit {t:'view'|'note'|'quiz'}   GET /api/stats?token=…
-const KINDS = ['view', 'note', 'quiz'];
+// POST /api/hit {t:'view'|'note'|'quiz'|'demo'|'demo_done'|'capture'|'return'}   GET /api/stats?token=…
+// demo = demo opened past step 1; demo_done = landed on the monster reveal; return = came back a day later.
+const KINDS = ['view', 'note', 'quiz', 'demo', 'demo_done', 'capture', 'return'];
 // Launch channels from ?ref= links. Anything else is ignored; 'e2e' marks our own regression runs, which are not counted.
 const CHANNELS = ['hn', 'ph', 'sideproject', 'reddit', 'redditads', 'tiktok', 'youtube', 'instagram', 'x', 'taaft', 'futurepedia', 'toolify', 'betalist', 'discord', 'github'];
 const SOURCES = ['reddit', 'google', 'search', 'social', 'other', 'internal', 'direct'];

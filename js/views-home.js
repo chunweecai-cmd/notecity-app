@@ -15,6 +15,7 @@ const TONE = { rec: 'from-rose-500 to-orange-400', photo: 'from-sky-500 to-blue-
 
 // Trying beats reading: no form first. A restrictive guest profile is created; setup comes later.
 export function startCapture(tab) {
+  try { window.ncHit && window.ncHit('capture'); } catch {}
   if (!ensureGuest()) return go('#/onboard');
   go(`#/add?t=${tab}`);
 }
@@ -42,7 +43,15 @@ const DEMO_Q = {
   answer: 1
 };
 let demoStep = 0, demoPick = null;
-const setDemo = (el, step) => { demoStep = step; renderDemo(el); };
+const setDemo = (el, step) => {
+  demoStep = step;
+  try {
+    if (step === 1 && !sessionStorage.getItem('nc_demo')) { sessionStorage.setItem('nc_demo', '1'); window.ncHit && window.ncHit('demo'); }
+    if (step === 3 && !sessionStorage.getItem('nc_demo_done')) { sessionStorage.setItem('nc_demo_done', '1'); window.ncHit && window.ncHit('demo_done'); }
+  } catch {}
+  renderDemo(el);
+};
+const faq = (q, a) => `<details class="border border-slate-200 rounded-xl px-3 py-2"><summary class="cursor-pointer font-semibold text-[13px]">${q}</summary><p class="text-[12px] text-slate-600 mt-1 leading-relaxed">${a}</p></details>`;
 
 function demoShell(inner, tag = 'Live demo · no sign-up') {
   return `<div class="bg-white border border-slate-200 rounded-3xl shadow-xl overflow-hidden">
@@ -113,11 +122,13 @@ function guestHome(el) {
           <button data-cap="sample" class="rounded-xl border border-slate-300 bg-white font-semibold px-5 py-3 text-sm">Use my own notes</button>
         </div>
         <div class="mt-4 hidden md:block"><div class="text-[10px] uppercase tracking-widest text-slate-400 mb-1.5">or bring your own</div>${capRow()}</div>
+        <p class="text-[11px] text-slate-500 mt-3">🔒 Notes stay on this device · AI is opt-in · Delete anytime</p>
       </div>
       <div id="demo" class="mt-5 md:mt-0"></div>
       <div class="md:hidden mt-4 space-y-3">
         <button data-demo-start class="w-full rounded-xl bg-slate-900 text-white font-bold py-3.5 text-sm">▶ Play the demo</button>
         <div><div class="text-[10px] uppercase tracking-widest text-slate-400 mb-1.5 text-center">or bring your own</div>${capRow()}</div>
+        <p class="text-[11px] text-slate-500 text-center">🔒 Notes stay on this device · AI is opt-in · Delete anytime</p>
       </div>
     </section>
 
@@ -132,6 +143,18 @@ function guestHome(el) {
         <div><b>1 · Bring material</b><p class="text-[12px] text-slate-500 mt-1">Record, snap, drop a PDF or paste a YouTube link. Nothing is uploaded to us by default.</p></div>
         <div><b>2 · Clear 3 rooms</b><p class="text-[12px] text-slate-500 mt-1">A swipe warm-up, then questions built from your own note — not a generic deck.</p></div>
         <div><b>3 · Hunt your mistakes</b><p class="text-[12px] text-slate-500 mt-1">Every wrong answer becomes a monster with a due date. Catch it, tame it, keep it.</p></div>
+      </div>
+    </section>
+
+    <section class="bg-white border border-slate-200 rounded-3xl p-4 md:p-6">
+      <h2 class="display font-bold text-lg">Questions</h2>
+      <div class="mt-3 grid gap-2 md:grid-cols-2 text-sm">
+        ${faq('Is it really free?', 'Yes while in beta. No account, no card. AI boost is optional and capped site-wide each day.')}
+        ${faq('Does it work with a PDF or a YouTube video?', 'Yes. Drop a PDF, paste text, snap a page or paste a YouTube link — captions are cleaned into notes.')}
+        ${faq('Where do my notes go?', 'They stay in this browser. Nothing is uploaded unless you switch AI boost on, and then only the text you submit is sent to the named provider.')}
+        ${faq('What is a mistake monster?', 'Every wrong answer becomes a monster with a due date (1, 3, 7 and 14 days). Catch it five times and it is tamed; skip it and it just sleeps.')}
+        ${faq('Can I use it with my class?', 'Share a challenge link — friends play without signing up. Class codes are on the roadmap.')}
+        ${faq('Do I need to install anything?', 'No. Add it to your home screen if you want it to open like an app and work offline.')}
       </div>
     </section>
 
