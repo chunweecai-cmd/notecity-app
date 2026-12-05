@@ -2,7 +2,7 @@
 
 **Turn your class notes into a 12-minute recall game.** Paste notes, a lecture transcript or a PDF → get the key ideas and a quiz dungeon where every wrong answer hatches a monster you have to catch again in 1, 3, 7 and 14 days.
 
-**▶ Try it: [notecity.pages.dev](https://notecity.pages.dev/?ref=github)** — free, no sign-up, your notes stay in your browser.
+**▶ Try it: [notecity.app](https://notecity.app/?ref=github)** — free, no sign-up, your notes stay in your browser.
 
 <p align="center"><img src="promo/demo.gif" width="300" alt="NoteCity demo: paste notes, get key ideas, swipe warm-up, quiz dungeon, mistake monsters"></p>
 
@@ -54,7 +54,7 @@ Issues and pull requests are welcome — especially on question quality from the
 
 ## Contact & policies
 
-Support, refunds and privacy requests: [chunweecai@gmail.com](mailto:chunweecai@gmail.com). Hosted service: [Terms](https://notecity.pages.dev/terms.html) · [Privacy](https://notecity.pages.dev/privacy.html) · [Refunds](https://notecity.pages.dev/refund.html).
+Support, refunds and privacy requests: [chunweecai@gmail.com](mailto:chunweecai@gmail.com). Hosted service: [Terms](https://notecity.app/terms.html) · [Privacy](https://notecity.app/privacy.html) · [Refunds](https://notecity.app/refund.html).
 
 ## License
 

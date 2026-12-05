@@ -146,7 +146,7 @@ function refClass(src) {
   if (!src) return 'direct';
   try {
     const h = new URL(src).hostname.replace(/^www\./, '');
-    if (h.endsWith('notecity.pages.dev')) return 'internal';
+    if (h === 'notecity.app' || h.endsWith('.notecity.app') || h.endsWith('notecity.pages.dev')) return 'internal';
     if (h.includes('reddit')) return 'reddit';
     if (h.includes('google')) return 'google';
     if (h.includes('bing') || h.includes('duckduckgo')) return 'search';
