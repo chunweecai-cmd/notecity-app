@@ -61,7 +61,7 @@ export function viewMe(el) {
       link('fa-magic', 'AI boost', '#/settings', 'Optional: smarter summaries and feedback'),
       isOrg() ? link('fa-bar-chart', 'Team dashboard', '#/admin', 'Aggregated training progress, never individual scores') : '',
       link('fa-envelope-o', 'Weekly letter', '#/letter'),
-      link('fa-file-text-o', 'Terms, privacy & refunds', '#/legal', 'Contact: chunweecai@gmail.com')
+      link('fa-file-text-o', 'Terms, privacy & refunds', '#/legal', 'Contact: support@notecity.app')
     ].join(''))}
   </div>`;
 }

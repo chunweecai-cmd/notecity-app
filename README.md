@@ -54,7 +54,7 @@ Issues and pull requests are welcome — especially on question quality from the
 
 ## Contact & policies
 
-Support, refunds and privacy requests: [chunweecai@gmail.com](mailto:chunweecai@gmail.com). Hosted service: [Terms](https://notecity.app/terms.html) · [Privacy](https://notecity.app/privacy.html) · [Refunds](https://notecity.app/refund.html).
+Support, refunds and privacy requests: [support@notecity.app](mailto:support@notecity.app). Hosted service: [Terms](https://notecity.app/terms.html) · [Privacy](https://notecity.app/privacy.html) · [Refunds](https://notecity.app/refund.html).
 
 ## License
 
