@@ -5,6 +5,7 @@ import { DEPARTMENTS } from './data.js';
 import { SCENES, isOrgScene } from './scenes.js';
 import { level } from './game.js';
 import { getProxyBase, proxyCheck, SHARED_PROVIDER } from './ai.js';
+import { restore } from './paddle.js';
 
 const REGIONS = [['US', 'United States'], ['UK', 'United Kingdom'], ['CA', 'Canada'], ['AU', 'Australia'], ['EU', 'EU / EEA'], ['OT', 'Somewhere else']];
 const AGES = [['u13', 'Under 13'], ['13', '13–15'], ['16', '16–17'], ['18', '18 or older']];
@@ -63,7 +64,23 @@ export function viewMe(el) {
       link('fa-envelope-o', 'Weekly letter', '#/letter'),
       link('fa-file-text-o', 'Terms, privacy & refunds', '#/legal', 'Contact: support@notecity.app')
     ].join(''))}
+    <details class="bg-white border border-slate-200 rounded-2xl">
+      <summary class="px-4 py-3 text-sm font-semibold cursor-pointer flex items-center justify-between">Restore a purchase <span class="text-slate-400 text-xs">new device?</span></summary>
+      <div class="px-4 pb-4 space-y-2">
+        <p class="text-[11px] text-slate-500">Paid on another device? Enter the email you used at checkout and the last 4 characters of the Paddle order ID from your receipt.</p>
+        <input id="rEmail" type="email" placeholder="Email used at checkout" class="w-full border rounded-xl px-3 py-2 text-sm">
+        <input id="rTail" maxlength="8" placeholder="Last 4 of order ID" class="w-full border rounded-xl px-3 py-2 text-sm">
+        <button data-restore class="w-full bg-slate-900 text-white rounded-xl py-2 text-sm font-semibold">Restore</button>
+      </div>
+    </details>
   </div>`;
+  const rb = el.querySelector('[data-restore]');
+  if (rb) rb.onclick = async () => {
+    rb.disabled = true;
+    await restore(el.querySelector('#rEmail').value, el.querySelector('#rTail').value);
+    rb.disabled = false;
+    viewMe(el);
+  };
 }
 
 export function viewPrivacy(el) {
