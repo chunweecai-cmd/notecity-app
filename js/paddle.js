@@ -51,15 +51,27 @@ export async function openCheckout(kind, email) {
   const c = await config();
   const price = c.prices?.[kind];
   if (!price) return toast('This plan is not on sale yet');
+  let Paddle;
   try {
-    const Paddle = await init();
-    Paddle.Checkout.open({
-      items: [{ priceId: price, quantity: 1 }],
-      customer: email ? { email } : undefined,
-      settings: { displayMode: 'overlay', theme: 'light', locale: 'en' }
-    });
+    Paddle = await init();
   } catch (e) {
-    toast(e.message || 'Could not open checkout');
+    return toast('Paddle init: ' + String(e.message || e).slice(0, 160), 9000);
+  }
+  // Price the basket first: a bad token, a price from another account or an unapproved
+  // domain fails here with a readable message instead of the overlay's generic error.
+  try {
+    await Paddle.PricePreview({ items: [{ priceId: price, quantity: 1 }] });
+  } catch (e) {
+    const d = e?.detail?.error || e?.error || {};
+    const msg = d.detail || d.code || d.message || e?.message || 'unknown error';
+    return toast('Paddle: ' + String(msg).slice(0, 200), 12000);
+  }
+  try {
+    const opts = { items: [{ priceId: price, quantity: 1 }], settings: { displayMode: 'overlay', theme: 'light' } };
+    if (email) opts.customer = { email };
+    Paddle.Checkout.open(opts);
+  } catch (e) {
+    toast('Checkout: ' + String(e.message || e).slice(0, 160), 9000);
   }
 }
 

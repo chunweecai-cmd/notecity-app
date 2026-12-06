@@ -105,7 +105,7 @@ function tick() {
 }
 
 // New-deploy notice: static hosts cache old JS; offer a one-click refresh instead of a mystery.
-const BUILD = '20261206f';
+const BUILD = '20261206g';
 async function checkBuild() {
   if (document.getElementById('nc-build')) return;
   try {
