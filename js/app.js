@@ -44,7 +44,7 @@ const ROUTES = [
   [/^\/me$/, viewMe],
   [/^\/privacy$/, viewPrivacy],
   [/^\/settings$/, viewSettings],
-  [/^\/pricing$/, viewPricing],
+  [/^\/pricing$/, viewPricing, true],
   [/^\/admin$/, viewAdmin]
 ];
 
@@ -101,7 +101,7 @@ function tick() {
 }
 
 // New-deploy notice: static hosts cache old JS; offer a one-click refresh instead of a mystery.
-const BUILD = '20261206b';
+const BUILD = '20261206c';
 async function checkBuild() {
   if (document.getElementById('nc-build')) return;
   try {
