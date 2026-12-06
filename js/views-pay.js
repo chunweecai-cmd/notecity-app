@@ -3,11 +3,12 @@ import { S, save, isPro, isOrg, weakest } from './store.js';
 import { esc, btn, card, modal, toast, seeded, today, bar } from './ui.js';
 import { DEPARTMENTS } from './data.js';
 import { allTerms } from './npc.js';
+import { openCheckout } from './paddle.js';
 
 const EUUK = () => ['EU', 'UK'].includes(S.profile?.region);
 const PLANS = [
-  { id: 'month', name: 'Pro Monthly', price: 'US$9.99 / month', note: 'Renews monthly' },
-  { id: 'semester', name: 'Pro Semester', price: 'US$29 / 4 months', note: 'Renews every 4 months · best for students' }
+  { id: 'month', name: 'Pro Monthly', price: 'US$9.99 / month', note: 'Renews monthly · cancel anytime' },
+  { id: 'semester', name: 'Pro Semester', price: 'US$29 / 4 months', note: 'One payment · does not auto-renew' }
 ];
 
 export function viewPricing(el) {
@@ -19,13 +20,13 @@ export function viewPricing(el) {
       <p class="text-[10px] text-slate-400 mt-2">*Needs AI boost. All game features stay free — Pro only removes capture limits.</p>`)}
     ${isPro() ? card(`<div class="font-semibold">You're on ${esc(S.sub?.name || 'Pro')} (demo)</div><div class="text-xs text-slate-500">Next renewal: ${esc(S.sub?.renews || '—')}. We email a reminder 7 days before any renewal or trial end.</div>
       <div class="mt-3">${btn('Cancel subscription', 'data-cancel', 'w-full bg-indigo-600 text-white')}</div><p class="text-[10px] text-slate-400 mt-1">One click, no calls, no "are you sure" maze. You keep Pro until the period ends.</p>`)
-      : PLANS.map(p => card(`<div class="flex justify-between items-center"><div><div class="font-semibold">${p.name}</div><div class="text-xs text-slate-500">${p.price} · ${p.note}</div></div>${btn('Start 7-day free trial', `data-buy="${p.id}"`)}</div>`)).join('')}
+      : PLANS.map(p => card(`<div class="flex justify-between items-center"><div><div class="font-semibold">${p.name}</div><div class="text-xs text-slate-500">${p.price} · ${p.note}</div></div>${btn('Choose', `data-buy="${p.id}"`)}</div>`)).join('')}
     ${card(`<div class="font-semibold text-sm">Add-ons & one-off purchases</div><ul class="text-xs text-slate-600 mt-1 space-y-1">
       <li>🌏 International student add-on — bilingual explanations · US$7.99 / month</li>
       <li>🎨 Cosmetic packs (fixed content, shown before buying) — city themes from US$2.99</li>
       <li>🏢 Team training plan — US$4 per seat / month, invoiced, admin sees aggregates only</li></ul>
       <p class="text-[10px] text-slate-400 mt-2">No loot boxes, no random rewards for money, no virtual currency sold. Prices exclude local sales tax / VAT where applicable.</p>`)}
-    <p class="text-[11px] text-slate-400">Prototype: checkout is simulated and no payment is taken. Paid plans follow our <a href="terms.html" target="_blank" class="underline">Terms</a> and <a href="refund.html" target="_blank" class="underline">Refund Policy</a> (full refund within 14 days of any payment).</p></div>`;
+    <p class="text-[11px] text-slate-400">Payments are processed by Paddle, our Merchant of Record, which collects and remits local sales tax. Paid plans follow our <a href="terms.html" target="_blank" class="underline">Terms</a> and <a href="refund.html" target="_blank" class="underline">Refund Policy</a> (full refund within 14 days of any payment).</p></div>`;
   el.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => checkout(el, PLANS.find(p => p.id === b.dataset.buy)));
   const c = el.querySelector('[data-cancel]');
   if (c) c.onclick = () => { S.plan = 'free'; S.sub = null; save(); toast('Subscription cancelled. Confirmation sent.'); viewPricing(el); };
@@ -33,16 +34,19 @@ export function viewPricing(el) {
 
 // Clear pre-purchase disclosure (FTC negative-option rule, California ARL, EU/UK consumer law).
 function checkout(el, p) {
-  const end = new Date(Date.now() + 7 * 864e5);
+  const monthly = p.id === 'month';
+  const terms = monthly
+    ? `<li>You are charged <b>US$9.99</b> now, then US$9.99 every month until you cancel.</li><li>Renews automatically. Cancel anytime in Me → Plans, one click.</li>`
+    : `<li>You are charged <b>US$29 once</b> for 4 months of access.</li><li>This does not renew. No further charge.</li>`;
   const { el: box, close } = modal(`<h3 class="font-bold mb-2">${p.name}</h3>
-    <ul class="text-sm space-y-1 list-disc pl-5"><li>Free for 7 days, then <b>${p.price}</b>, starting ${end.toDateString()}.</li><li>Renews automatically until you cancel.</li>
-      <li>Cancel anytime in Me → Plans with one click.</li><li>We'll remind you before the trial ends.</li></ul>
-    ${EUUK() ? '<label class="flex gap-2 text-xs mt-3"><input type="checkbox" id="w">You have a 14-day right to withdraw. If you start using Pro now, you agree it begins immediately and you may owe a proportionate amount if you withdraw after the trial.</label>' : ''}
-    <div class="mt-4">${btn('Start trial (demo)', 'data-ok', 'w-full bg-indigo-600 text-white')}</div>`);
+    <ul class="text-sm space-y-1 list-disc pl-5">${terms}
+      <li>Payment is processed by Paddle, our Merchant of Record.</li><li>Full refund within 14 days of any payment.</li></ul>
+    ${EUUK() ? '<label class="flex gap-2 text-xs mt-3"><input type="checkbox" id="w">You have a 14-day right to withdraw. If you start using Pro now, you agree it begins immediately and you may owe a proportionate amount if you withdraw later.</label>' : ''}
+    <div class="mt-4">${btn('Continue to secure checkout', 'data-ok', 'w-full bg-indigo-600 text-white')}</div>`);
   box.querySelector('[data-ok]').onclick = () => {
     if (EUUK() && !box.querySelector('#w').checked) return toast('Please confirm the withdrawal notice');
-    S.plan = 'pro'; S.sub = { name: p.name, renews: end.toDateString(), since: today() }; save(); close();
-    toast('Pro trial started (demo)'); viewPricing(el);
+    close();
+    openCheckout(p.id, S.billing?.email);
   };
 }
 

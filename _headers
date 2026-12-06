@@ -22,6 +22,9 @@
 /ai-config.json
   Cache-Control: no-store
 
+/paddle-config.json
+  Cache-Control: no-store
+
 /js/*
   Cache-Control: public, max-age=0, must-revalidate
 
