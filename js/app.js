@@ -1,5 +1,5 @@
 // Router + app shell (header stats, bottom nav) + teen break reminder.
-import { S, save, isTeen, ensureGuest } from './store.js';
+import { S, save, isTeen, isLanding, ensureGuest } from './store.js';
 import { esc, modal, today } from './ui.js';
 import { level } from './game.js';
 import { viewHome, viewNotes } from './views-home.js';
@@ -52,12 +52,16 @@ const NAV = [['#/', 'fa-home', 'Home'], ['#/notes', 'fa-book', 'Library'], ['#/p
 
 function shell(path, guest) {
   const head = document.getElementById('head'), nav = document.getElementById('nav');
-  // The guest landing gets a wide canvas on desktop; app screens stay phone-width.
-  document.body.classList.toggle('nc-wide', path === '/' && !S.profile);
+  // The marketing landing gets a wide canvas on desktop; app screens stay phone-width.
+  // Landing is one shared rule (store.isLanding) so the shell and viewHome can never disagree about
+  // which page is being shown — that mismatch put the landing inside the phone shell once.
+  const landing = path === '/' && isLanding();
+  document.body.classList.toggle('nc-wide', landing);
   const brand = `<a href="#/" class="flex items-center gap-1.5 flex-1"><span class="text-lg">✦</span><span class="display font-black text-[17px] text-slate-900 tracking-tight">NoteCity</span></a>`;
-  // Guest shell only when there is no profile. `guest` routes (home, onboard, challenge links) are still
-  // full destinations for signed-in users, so they keep the stats header and the bottom nav.
-  if (!S.profile) {
+  // Bare shell (no stats, no nav) on the landing and for anyone without a profile. `guest` routes
+  // (home, onboard, challenge links) are real destinations for signed-in users, so they keep the
+  // stats header and the bottom nav.
+  if (!S.profile || landing) {
     head.innerHTML = `<div class="px-4 py-2.5 flex items-center">${brand}<span class="nc-chip">beta</span></div>`;
     nav.innerHTML = ''; nav.classList.add('hidden');
     return;
@@ -101,7 +105,7 @@ function tick() {
 }
 
 // New-deploy notice: static hosts cache old JS; offer a one-click refresh instead of a mystery.
-const BUILD = '20261206e';
+const BUILD = '20261206f';
 async function checkBuild() {
   if (document.getElementById('nc-build')) return;
   try {

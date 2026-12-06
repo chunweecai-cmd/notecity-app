@@ -1,5 +1,5 @@
 // Capture-first home: material in -> key ideas + questions -> play. Works without an account.
-import { S, isPro, quota, isGuest, ensureGuest } from './store.js';
+import { S, isPro, quota, isGuest, isLanding, ensureGuest } from './store.js';
 import { esc, go, btn, card, bar } from './ui.js';
 import { sceneOf } from './scenes.js';
 import { mastery, buildingLevel, BUILDINGS, dueMonsters, bossState, level } from './game.js';
@@ -235,7 +235,7 @@ function guestHome(el) {
 
 /* ---------- signed-in home: one decision, one button ---------- */
 export function viewHome(el) {
-  if (!S.profile || (isGuest() && !S.notes.length)) return guestHome(el);
+  if (isLanding()) return guestHome(el);
   const p = S.prog, sc = sceneOf(S.profile.mode), due = dueMonsters().length;
   const latest = S.notes.slice().reverse()[0];
 
