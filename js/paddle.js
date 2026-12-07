@@ -1,7 +1,7 @@
 // Paddle Billing checkout + entitlement client for NoteCity.
 // Fill paddle-config.json with a sandbox client-side token and price IDs; nothing else changes.
 import { S, save } from './store.js';
-import { loadScript, toast } from './ui.js';
+import { loadScript, toast, modal, esc } from './ui.js';
 
 let cfg = null;
 let ready = null;
@@ -55,24 +55,33 @@ export async function openCheckout(kind, email) {
   try {
     Paddle = await init();
   } catch (e) {
-    return toast('Paddle init: ' + String(e.message || e).slice(0, 160), 9000);
+    return fail('Paddle.js failed to start', e);
   }
-  // Price the basket first: a bad token, a price from another account or an unapproved
-  // domain fails here with a readable message instead of the overlay's generic error.
+  // Price the basket first. A bad token, a price from another seller or an unapproved domain
+  // fails here; show the message in our own dialog so Paddle's overlay cannot cover it.
   try {
     await Paddle.PricePreview({ items: [{ priceId: price, quantity: 1 }] });
   } catch (e) {
-    const d = e?.detail?.error || e?.error || {};
-    const msg = d.detail || d.code || d.message || e?.message || 'unknown error';
-    return toast('Paddle: ' + String(msg).slice(0, 200), 12000);
+    return fail('Paddle rejected this price', e);
   }
   try {
     const opts = { items: [{ priceId: price, quantity: 1 }], settings: { displayMode: 'overlay', theme: 'light' } };
     if (email) opts.customer = { email };
     Paddle.Checkout.open(opts);
   } catch (e) {
-    toast('Checkout: ' + String(e.message || e).slice(0, 160), 9000);
+    fail('Checkout would not open', e);
   }
+}
+
+// Readable, copyable error dialog. The raw object is what Paddle support needs.
+function fail(title, e) {
+  const d = e?.detail?.error || e?.error || {};
+  const msg = d.detail || d.code || d.message || e?.message || String(e);
+  const raw = (() => { try { return JSON.stringify(e?.detail || e, null, 2).slice(0, 600); } catch { return String(e); } })();
+  modal(`<h3 class="font-bold text-sm mb-1">${esc(title)}</h3>
+    <p class="text-[13px] text-rose-700 break-words">${esc(String(msg))}</p>
+    <textarea readonly class="w-full h-28 border rounded p-2 text-[11px] mt-2 font-mono">${esc(raw)}</textarea>
+    <p class="text-[11px] text-slate-500 mt-2">Screenshot this and send it to support.</p>`);
 }
 
 // Restore on a new device: email + last 4 of the Paddle transaction id (from the receipt).
