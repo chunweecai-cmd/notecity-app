@@ -14,6 +14,7 @@ import { viewTwin, viewGuestTwin } from './views-twin.js';
 import { viewOnboard, viewMe, viewPrivacy, viewSettings } from './views-me.js';
 import { viewPricing, viewAdmin, viewLegal } from './views-pay.js';
 import { viewBox } from './blindbox.js';
+import { handleReturn } from './paddle.js';
 
 // [pattern, view, guest-allowed]
 const ROUTES = [
@@ -146,6 +147,7 @@ window.addEventListener('unhandledrejection', () => broke());
 
 window.addEventListener('hashchange', route);
 setInterval(tick, 60000);
+handleReturn();
 route();
 setTimeout(checkBuild, 3000);
 setInterval(checkBuild, 300000);

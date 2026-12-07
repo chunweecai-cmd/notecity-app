@@ -1,90 +1,50 @@
-// Paddle Billing checkout + entitlement client for NoteCity.
-// Fill paddle-config.json with a sandbox client-side token and price IDs; nothing else changes.
+// Checkout + entitlement client. Checkout is created server-side (/api/paddle-checkout),
+// which returns Paddle's own hosted URL — no Paddle.js, no client token, no generic overlay errors.
 import { S, save } from './store.js';
-import { loadScript, toast, modal, esc } from './ui.js';
+import { toast, modal, esc } from './ui.js';
 
 let cfg = null;
-let ready = null;
-
 export async function config() {
   if (cfg) return cfg;
-  cfg = await (await fetch('/paddle-config.json', { cache: 'no-store' })).json();
+  try { cfg = await (await fetch('/paddle-config.json', { cache: 'no-store' })).json(); } catch { cfg = {}; }
   return cfg;
 }
 
-export const paddleReady = () => !!(cfg?.clientToken && cfg?.prices?.month);
-
-async function init() {
-  if (ready) return ready;
-  ready = (async () => {
-    const c = await config();
-    if (!c.clientToken) throw new Error('Checkout is not configured yet');
-    await loadScript('https://cdn.paddle.com/paddle/v2/paddle.js');
-    if (c.env === 'sandbox') window.Paddle.Environment.set('sandbox');
-    // pwCustomer lets Retain see the buyer; email is enough for our prototype.
-    window.Paddle.Initialize({ token: c.clientToken, eventCallback: onEvent });
-    return window.Paddle;
-  })();
-  return ready;
-}
-
-// Fires for checkout events; the authoritative grant still comes from the webhook.
-function onEvent(ev) {
-  if (ev?.name === 'checkout.completed') {
-    const email = ev.data?.customer?.email || '';
-    const tx = ev.data?.transaction_id || '';
-    grantLocal({ email, tx, plan: planFromTx(ev.data), until: planFromTx(ev.data) === 'pro' ? addDays(30) : addDays(120) });
-    try { window.ncHit && window.ncHit('purchase'); } catch {}
-  }
-}
-
 const addDays = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
-const planFromTx = d => (d?.items?.[0]?.price?.billing_cycle ? 'pro' : 'pass');
-
-function grantLocal({ email, tx, plan, until }) {
-  S.billing = { plan, email, tx, until, at: Date.now() };
-  save();
-  toast(`✨ ${plan === 'pro' ? 'Pro' : 'Semester pass'} unlocked until ${until}`);
-}
+const planOf = kind => (kind === 'semester' ? 'pass' : 'pro');
 
 export async function openCheckout(kind, email) {
   const c = await config();
-  const price = c.prices?.[kind];
-  if (!price) return toast('This plan is not on sale yet');
-  let Paddle;
+  if (!c?.prices?.[kind]) return toast('This plan is not on sale yet');
+  toast('Opening secure checkout…');
+  let r, j;
   try {
-    Paddle = await init();
+    r = await fetch('/api/paddle-checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kind, email })
+    });
+    j = await r.json().catch(() => ({}));
   } catch (e) {
-    return fail('Paddle.js failed to start', e);
+    return fail('Could not reach our server', String(e.message || e));
   }
-  // Price the basket first. A bad token, a price from another seller or an unapproved domain
-  // fails here; show the message in our own dialog so Paddle's overlay cannot cover it.
-  try {
-    await Paddle.PricePreview({ items: [{ priceId: price, quantity: 1 }] });
-  } catch (e) {
-    return fail('Paddle rejected this price', e);
-  }
-  try {
-    const opts = { items: [{ priceId: price, quantity: 1 }], settings: { displayMode: 'overlay', theme: 'light' } };
-    if (email) opts.customer = { email };
-    Paddle.Checkout.open(opts);
-  } catch (e) {
-    fail('Checkout would not open', e);
-  }
+  if (!j.ok) return fail('Checkout is not available yet', `${j.error || r.status}${j.detail ? ' — ' + j.detail : ''}`);
+  location.href = j.url;
 }
 
-// Readable, copyable error dialog. The raw object is what Paddle support needs.
-function fail(title, e) {
-  const d = e?.detail?.error || e?.error || {};
-  const msg = d.detail || d.code || d.message || e?.message || String(e);
-  const raw = (() => { try { return JSON.stringify(e?.detail || e, null, 2).slice(0, 600); } catch { return String(e); } })();
-  modal(`<h3 class="font-bold text-sm mb-1">${esc(title)}</h3>
-    <p class="text-[13px] text-rose-700 break-words">${esc(String(msg))}</p>
-    <textarea readonly class="w-full h-28 border rounded p-2 text-[11px] mt-2 font-mono">${esc(raw)}</textarea>
-    <p class="text-[11px] text-slate-500 mt-2">Screenshot this and send it to support.</p>`);
+// Paddle sends the buyer back to /?paid=1&kind=… after a successful payment.
+export function handleReturn() {
+  const q = new URLSearchParams(location.search);
+  if (!q.get('paid')) return false;
+  const kind = q.get('kind') === 'semester' ? 'semester' : 'month';
+  const tx = q.get('transaction_id') || q.get('_ptxn') || '';
+  S.billing = { plan: planOf(kind), tx, until: addDays(kind === 'semester' ? 120 : 30), at: Date.now() };
+  save();
+  toast(`✨ ${planOf(kind) === 'pro' ? 'Pro' : 'Semester pass'} unlocked`);
+  try { window.ncHit && window.ncHit('purchase'); } catch {}
+  return true;
 }
 
-// Restore on a new device: email + last 4 of the Paddle transaction id (from the receipt).
 export async function restore(email, tail) {
   const r = await fetch('/api/entitlement', {
     method: 'POST',
@@ -102,3 +62,9 @@ export const isPaid = () => {
   const b = S.billing;
   return !!b?.plan && (!b.until || b.until >= new Date().toISOString().slice(0, 10));
 };
+
+function fail(title, detail) {
+  modal(`<h3 class="font-bold text-sm mb-1">${esc(title)}</h3>
+    <p class="text-[13px] text-rose-700 break-words">${esc(String(detail || ''))}</p>
+    <p class="text-[11px] text-slate-500 mt-2">Send this line to support and we can fix it quickly.</p>`);
+}
