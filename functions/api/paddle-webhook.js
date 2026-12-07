@@ -16,7 +16,7 @@ export async function onRequest({ request, env }) {
   try { ev = JSON.parse(raw); } catch { return json({ error: 'bad_json' }, 400); }
   const type = ev?.event_type || '';
   const data = ev?.data || {};
-  const email = (data.customer?.email || data.customer_email || '').toLowerCase();
+  const email = await resolveEmail(data, env);
   if (!email) return json({ ok: true, skipped: 'no_email' });
 
   try {
@@ -59,6 +59,24 @@ function timingSafeEqual(a, b) {
 }
 
 const addDays = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+
+// Paddle events carry customer_id, not always the email. Look the customer up when needed,
+// otherwise a paid transaction silently records nothing.
+async function resolveEmail(data, env) {
+  const direct = (data.customer?.email || data.customer_email || '').toLowerCase();
+  if (direct) return direct;
+  const id = data.customer_id;
+  if (!id || !env.PADDLE_API_KEY) return '';
+  try {
+    const r = await fetch(`https://api.paddle.com/customers/${id}`, {
+      headers: { Authorization: `Bearer ${env.PADDLE_API_KEY}`, 'Paddle-Version': '1' }
+    });
+    const j = await r.json();
+    return String(j?.data?.email || '').toLowerCase();
+  } catch {
+    return '';
+  }
+}
 const key = email => `ent:${email}`;
 async function put(env, email, obj) { if (env.STATS) await env.STATS.put(key(email), JSON.stringify(obj)); }
 async function get(env, email) {
