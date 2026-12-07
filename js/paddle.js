@@ -11,7 +11,17 @@ export async function bootstrapHostedCheckout() {
   if (!c?.clientToken) return false;
   try {
     await loadScript('https://cdn.paddle.com/paddle/v2/paddle.js');
-    window.Paddle.Initialize({ token: c.clientToken });
+    window.Paddle.Initialize({
+      token: c.clientToken,
+      eventCallback: ev => {
+        if (ev?.name !== 'checkout.completed') return;
+        // Unlock on the spot; the webhook is the durable record for other devices.
+        S.billing = { plan: 'pro', tx: ev.data?.transaction_id || '', until: addDays(30), at: Date.now() };
+        save();
+        toast('✨ Pro unlocked');
+        try { window.ncHit && window.ncHit('purchase'); } catch {}
+      }
+    });
     return true;
   } catch {
     toast('Checkout could not load — please refresh');
