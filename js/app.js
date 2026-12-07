@@ -86,7 +86,11 @@ function route() {
     if (path === '/onboard' && S.profile && !S.profile.guest) { location.hash = '#/'; return; }
     shell(path, guest);
     window.scrollTo(0, 0);
-    try { fn(view, ...m.slice(1)); } catch (err) { console.error(err); view.innerHTML = `<div class="p-6 text-sm text-rose-600">Something went wrong: ${esc(err.message)}</div>`; }
+    // Rendering state is exposed on <body> so scripts/layout-check.mjs (and a curious human in
+    // devtools) can tell "this route finished rendering" from "still loading" or "it threw".
+    document.body.dataset.route = path;
+    delete document.body.dataset.renderError;
+    try { fn(view, ...m.slice(1)); } catch (err) { console.error(err); document.body.dataset.renderError = err.message; view.innerHTML = `<div class="p-6 text-sm text-rose-600">Something went wrong: ${esc(err.message)}</div>`; }
     return;
   }
   location.hash = '#/';
@@ -105,7 +109,7 @@ function tick() {
 }
 
 // New-deploy notice: static hosts cache old JS; offer a one-click refresh instead of a mystery.
-const BUILD = '20261206g';
+const BUILD = '20261207a';
 async function checkBuild() {
   if (document.getElementById('nc-build')) return;
   try {
@@ -119,6 +123,26 @@ async function checkBuild() {
     document.body.appendChild(d);
   } catch {}
 }
+
+// If something throws outside a view (module load, timer, stray promise), leave the user a way out
+// instead of a dead white page: one plain bar, one button, and a hit for the daily monitor.
+let brokeOnce = false;
+function broke() {
+  if (brokeOnce) return;
+  brokeOnce = true;
+  try { window.ncHit && window.ncHit('ui_error'); } catch {}
+  const d = document.createElement('div');
+  d.className = 'fixed inset-x-3 bottom-24 z-50 rounded-2xl bg-slate-900 text-white text-sm px-4 py-3 shadow-lg flex items-center gap-3';
+  d.innerHTML = '<span class="flex-1">Something broke on this screen. Your notes are still saved in this browser.</span><button class="underline font-semibold shrink-0">Reload</button>';
+  d.querySelector('button').onclick = () => location.reload();
+  document.body.appendChild(d);
+}
+window.addEventListener('error', e => {
+  // Cross-origin scripts (the CDN) only ever say "Script error." — not ours to report.
+  if (e.message === 'Script error.' || (e.filename && !e.filename.includes(location.host))) return;
+  broke();
+});
+window.addEventListener('unhandledrejection', () => broke());
 
 window.addEventListener('hashchange', route);
 setInterval(tick, 60000);
