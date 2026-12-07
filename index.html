@@ -34,7 +34,7 @@
   </script>
   <script>
     // Print the build into the page so a cached tab is obvious at a glance.
-    document.documentElement.dataset.build = '20261207d';
+    document.documentElement.dataset.build = '20261207e';
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" onerror="this.onerror=null;this.href='https://cdn.bootcdn.net/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css'">
   <style>
@@ -123,6 +123,26 @@
       window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
     }
   </script>
-  <script type="module" src="js/app.js?v=20261207d"></script>
+  <script>
+    // Show module/runtime errors on screen instead of a silent blank page.
+    (function () {
+      var shown = false;
+      function show(msg) {
+        if (shown) return; shown = true;
+        var d = document.createElement('pre');
+        d.setAttribute('data-nc-error', '1');
+        d.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99999;padding:12px;background:#fee2e2;color:#7f1d1d;font:12px/1.4 ui-monospace,monospace;white-space:pre-wrap';
+        d.textContent = 'Page error: ' + msg;
+        document.body.appendChild(d);
+      }
+      window.addEventListener('error', function (e) {
+        show((e.message || 'script failed') + (e.filename ? ' @ ' + String(e.filename).split('/').pop() + ':' + e.lineno : ''));
+      }, true);
+      window.addEventListener('unhandledrejection', function (e) {
+        show('unhandled: ' + (e.reason && (e.reason.message || e.reason)));
+      });
+    })();
+  </script>
+  <script type="module" src="js/app.js?v=20261207e"></script>
 </body>
 </html>
