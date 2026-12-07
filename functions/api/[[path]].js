@@ -124,7 +124,7 @@ function cleanMessages(msgs) {
 // demo = demo opened past step 1; demo_done = landed on the monster reveal; return = came back a day later.
 const KINDS = ['view', 'note', 'quiz', 'demo', 'demo_done', 'capture', 'return'];
 // Launch channels from ?ref= links. Anything else is ignored; 'e2e' marks our own regression runs, which are not counted.
-const CHANNELS = ['hn', 'ph', 'sideproject', 'reddit', 'redditads', 'tiktok', 'youtube', 'instagram', 'x', 'taaft', 'futurepedia', 'toolify', 'betalist', 'discord', 'github'];
+const CHANNELS = ['hn', 'ph', 'sideproject', 'reddit', 'redditads', 'tiktok', 'youtube', 'instagram', 'x', 'taaft', 'futurepedia', 'toolify', 'betalist', 'discord', 'github', 'ytads', 'gads', 'gsads', 'ytseo'];
 const SOURCES = ['reddit', 'google', 'search', 'social', 'other', 'internal', 'direct'];
 
 async function hit(request, env) {
