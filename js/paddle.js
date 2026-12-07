@@ -1,7 +1,23 @@
 // Checkout + entitlement client. Checkout is created server-side (/api/paddle-checkout),
 // which returns Paddle's own hosted URL — no Paddle.js, no client token, no generic overlay errors.
 import { S, save } from './store.js';
-import { toast, modal, esc } from './ui.js';
+import { toast, modal, esc, loadScript } from './ui.js';
+
+// Paddle's default payment link sends the buyer back to our domain with ?_ptxn=txn_…
+// Paddle.js picks that up on Initialize and renders the checkout for that transaction.
+export async function bootstrapHostedCheckout() {
+  if (!new URLSearchParams(location.search).has('_ptxn')) return false;
+  const c = await config();
+  if (!c?.clientToken) return false;
+  try {
+    await loadScript('https://cdn.paddle.com/paddle/v2/paddle.js');
+    window.Paddle.Initialize({ token: c.clientToken });
+    return true;
+  } catch {
+    toast('Checkout could not load — please refresh');
+    return false;
+  }
+}
 
 let cfg = null;
 export async function config() {

@@ -14,7 +14,7 @@ import { viewTwin, viewGuestTwin } from './views-twin.js';
 import { viewOnboard, viewMe, viewPrivacy, viewSettings } from './views-me.js';
 import { viewPricing, viewAdmin, viewLegal } from './views-pay.js';
 import { viewBox } from './blindbox.js';
-import { handleReturn } from './paddle.js';
+import { handleReturn, bootstrapHostedCheckout } from './paddle.js';
 
 // [pattern, view, guest-allowed]
 const ROUTES = [
@@ -110,7 +110,7 @@ function tick() {
 }
 
 // New-deploy notice: static hosts cache old JS; offer a one-click refresh instead of a mystery.
-const BUILD = '20261207e';
+const BUILD = '20261207f';
 async function checkBuild() {
   if (document.getElementById('nc-build')) return;
   try {
@@ -148,6 +148,7 @@ window.addEventListener('unhandledrejection', () => broke());
 window.addEventListener('hashchange', route);
 setInterval(tick, 60000);
 handleReturn();
+bootstrapHostedCheckout();
 route();
 setTimeout(checkBuild, 3000);
 setInterval(checkBuild, 300000);
