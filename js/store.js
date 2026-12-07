@@ -38,7 +38,12 @@ export function wipe() { localStorage.removeItem(KEY); S = fresh(); }
 export const isTeen = () => S.profile?.age === 'teen';
 export const isWork = () => S.profile?.mode === 'work';
 export const isOrg = () => ['work', 'gov', 'community'].includes(S.profile?.mode);
-export const isPro = () => S.plan === 'pro';
+// Pro comes from Paddle now (S.billing); S.plan stays for older local/demo state.
+export const isPro = () => {
+  if (S.plan === 'pro') return true;
+  const b = S.billing;
+  return !!b?.plan && (!b.until || b.until >= today());
+};
 export const isGuest = () => !!S.profile?.guest;
 
 // Try first, fill in the form later: a restrictive (teen-level, no AI) local profile; onboarding upgrades it.
