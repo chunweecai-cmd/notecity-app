@@ -76,7 +76,7 @@ const setDemo = (el, step) => {
   demoStep = step;
   try {
     if (step === 1 && !sessionStorage.getItem('nc_demo')) { sessionStorage.setItem('nc_demo', '1'); window.ncHit && window.ncHit('demo'); }
-    if (step === 3 && !sessionStorage.getItem('nc_demo_done')) { sessionStorage.setItem('nc_demo_done', '1'); window.ncHit && window.ncHit('demo_done'); }
+    if (step === 3 && !sessionStorage.getItem('nc_demo_done')) { sessionStorage.setItem('nc_demo_done', '1'); window.ncHit && window.ncHit('demo_done'); window.adEvent && window.adEvent('demo'); }
   } catch {}
   renderDemo(el);
 };

@@ -25,6 +25,9 @@
 /paddle-config.json
   Cache-Control: no-store
 
+/ads-config.json
+  Cache-Control: no-store
+
 # 模块之间互相 import 时 URL 不带版本号，一旧一新就会整站崩；JS 一律不缓存。
 /js/*
   Cache-Control: no-store

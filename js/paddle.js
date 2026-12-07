@@ -19,7 +19,7 @@ export async function bootstrapHostedCheckout() {
         S.billing = { plan: 'pro', tx: ev.data?.transaction_id || '', until: addDays(30), at: Date.now() };
         save();
         toast('✨ Pro unlocked');
-        try { window.ncHit && window.ncHit('purchase'); } catch {}
+        try { window.ncHit && window.ncHit('purchase'); window.adEvent && window.adEvent('purchase'); } catch {}
       }
     });
     return true;
@@ -67,7 +67,7 @@ export function handleReturn() {
   S.billing = { plan: planOf(kind), tx, until: addDays(kind === 'semester' ? 120 : 30), at: Date.now() };
   save();
   toast(`✨ ${planOf(kind) === 'pro' ? 'Pro' : 'Semester pass'} unlocked`);
-  try { window.ncHit && window.ncHit('purchase'); } catch {}
+  try { window.ncHit && window.ncHit('purchase'); window.adEvent && window.adEvent('purchase'); } catch {}
   return true;
 }
 

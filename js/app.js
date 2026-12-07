@@ -17,6 +17,7 @@ import { viewBox } from './blindbox.js';
 // 命名空间导入：即使浏览器缓存到旧版 paddle.js、缺少某个导出，也只是那个功能不可用，
 // 不会因为模块链接失败让整站白屏（2026-12-07 就是这样全站崩的）。
 import * as paddle from './paddle.js';
+import { initAds, adEvent } from './analytics.js';
 
 // [pattern, view, guest-allowed]
 const ROUTES = [
@@ -112,7 +113,7 @@ function tick() {
 }
 
 // New-deploy notice: static hosts cache old JS; offer a one-click refresh instead of a mystery.
-const BUILD = '20261207l';
+const BUILD = '20261207m';
 async function checkBuild() {
   if (document.getElementById('nc-build')) return;
   try {
@@ -151,6 +152,8 @@ window.addEventListener('hashchange', route);
 setInterval(tick, 60000);
 paddle.handleReturn?.();
 paddle.bootstrapHostedCheckout?.();
+window.adEvent = adEvent;
+initAds();
 route();
 setTimeout(checkBuild, 3000);
 setInterval(checkBuild, 300000);
