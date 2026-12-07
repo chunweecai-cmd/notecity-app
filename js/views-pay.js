@@ -19,7 +19,7 @@ export function viewPricing(el) {
       ${row('Smart character replies*', '3 / day', '50 / day')}${row('Quests, monsters, daily, boss', '✓', '✓')}${row('Challenge links & twin', '✓', '✓')}</table>
       <p class="text-[10px] text-slate-400 mt-2">*Needs AI boost. All game features stay free — Pro only removes capture limits.</p>`)}
     ${isPro() ? card(`<div class="font-semibold">You're on ${esc(S.sub?.name || 'Pro')} (demo)</div><div class="text-xs text-slate-500">Next renewal: ${esc(S.sub?.renews || '—')}. We email a reminder 7 days before any renewal or trial end.</div>
-      <div class="mt-3">${btn('Cancel subscription', 'data-cancel', 'w-full bg-indigo-600 text-white')}</div><p class="text-[10px] text-slate-400 mt-1">One click, no calls, no "are you sure" maze. You keep Pro until the period ends.</p>`)
+      <div class="mt-3">${btn('Manage or cancel subscription', 'data-cancel', 'w-full bg-indigo-600 text-white')}</div><p class="text-[10px] text-slate-400 mt-1">Opens Paddle's secure portal. One click, no calls, no "are you sure" maze. You keep Pro until the period ends.</p>`)
       : PLANS.map(p => card(`<div class="flex justify-between items-center"><div><div class="font-semibold">${p.name}</div><div class="text-xs text-slate-500">${p.price} · ${p.note}</div></div>${btn('Choose', `data-buy="${p.id}"`)}</div>`)).join('')}
     ${card(`<div class="font-semibold text-sm">Add-ons & one-off purchases</div><ul class="text-xs text-slate-600 mt-1 space-y-1">
       <li>🌏 International student add-on — bilingual explanations · US$7.99 / month</li>
@@ -29,7 +29,40 @@ export function viewPricing(el) {
     <p class="text-[11px] text-slate-400">Payments are processed by Paddle, our Merchant of Record, which collects and remits local sales tax. Paid plans follow our <a href="terms.html" target="_blank" class="underline">Terms</a> and <a href="refund.html" target="_blank" class="underline">Refund Policy</a> (full refund within 14 days of any payment).</p></div>`;
   el.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => checkout(el, PLANS.find(p => p.id === b.dataset.buy)));
   const c = el.querySelector('[data-cancel]');
-  if (c) c.onclick = () => { S.plan = 'free'; S.sub = null; save(); toast('Subscription cancelled. Confirmation sent.'); viewPricing(el); };
+  if (c) c.onclick = async () => {
+    // Real cancellation happens on Paddle's customer portal, never only in this browser.
+    const email = S.billing?.email || '';
+    if (!email) {
+      const m = modal(`<h3 class="font-bold text-sm mb-2">Manage or cancel your subscription</h3>
+        <p class="text-xs text-slate-500 mb-2">Enter the email you used at checkout. We'll open Paddle's secure portal.</p>
+        <input id="pEmail" type="email" placeholder="Email used at checkout" class="w-full border rounded-xl px-3 py-2 text-sm">
+        <div class="mt-3">${btn('Open Paddle portal', 'data-go', 'w-full bg-indigo-600 text-white')}</div>`);
+      m.el.querySelector('[data-go]').onclick = async () => {
+        const e = m.el.querySelector('#pEmail').value.trim();
+        if (!e) return toast('Enter the email you paid with');
+        m.close();
+        await openPortal(e);
+      };
+      return;
+    }
+    await openPortal(email);
+  };
+}
+
+async function openPortal(email) {
+  toast('Opening your subscription settings…');
+  try {
+    const r = await fetch('/api/paddle-portal', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email })
+    });
+    const j = await r.json();
+    if (j?.url) { location.href = j.url; return; }
+    toast('Could not open the portal — email support@notecity.app');
+  } catch {
+    toast('Could not open the portal — email support@notecity.app');
+  }
 }
 
 // Clear pre-purchase disclosure (FTC negative-option rule, California ARL, EU/UK consumer law).
