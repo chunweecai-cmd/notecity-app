@@ -32,11 +32,15 @@ export function viewSwipe(el, noteId) {
     <p class="text-[11px] text-slate-400 text-center">Keyboard: ← false · → true. Built from "${esc(note.title)}".</p></div>`;
 
   const $ = s => el.querySelector(s);
+  // The round can outlive its DOM (user navigates away mid-game): bail instead of writing to null.
   const paint = () => {
-    $('#txt').textContent = cards[i].text;
-    $('#sc').textContent = score;
-    $('#cb').textContent = combo > 1 ? `🔥 ${combo}x combo` : '';
-    $('#lv').textContent = '❤'.repeat(lives) || '—';
+    const txt = $('#txt'), sc = $('#sc'), cb = $('#cb'), lv = $('#lv');
+    if (!txt || !sc || !cb || !lv) return false;
+    txt.textContent = cards[i].text;
+    sc.textContent = score;
+    cb.textContent = combo > 1 ? `🔥 ${combo}x combo` : '';
+    lv.textContent = '❤'.repeat(lives) || '—';
+    return true;
   };
   const end = () => {
     over = true; stop();

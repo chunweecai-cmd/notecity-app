@@ -136,7 +136,10 @@ export function viewSettings(el) {
       <div class="mt-3">${btn('Save', 'data-save')}</div>`)}
   </div>`;
   const q = id => el.querySelector('#' + id);
-  if (q('proxyUrl')) getProxyBase().then(b => { q('proxyUrl').textContent = b; });
+  // The lookup is async: by the time it resolves the user may have left Settings, so write only if
+  // the node is still on the page (writing blindly threw and tripped the error bar).
+  const proxyEl = q('proxyUrl');
+  if (proxyEl) getProxyBase().then(b => { if (proxyEl.isConnected) proxyEl.textContent = b; });
   el.querySelectorAll('input[name="mode"]').forEach(r => r.onchange = () => {
     const p = el.querySelector('input[name="mode"]:checked').value === 'proxy';
     q('proxyBox').classList.toggle('hidden', !p);

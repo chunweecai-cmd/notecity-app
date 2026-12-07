@@ -55,6 +55,7 @@ export function viewLive(el, id) {
       clearInterval(timer);
       root.querySelectorAll('[data-o]').forEach(b => { if (q.options[+b.dataset.o] !== q.answer) b.classList.add('opacity-25'); else b.classList.add('ring-8', 'ring-white'); });
       const r = root.querySelector('[data-reveal]');
+      if (!r) return;   // overlay already closed by a route change
       r.textContent = i + 1 < qs.length ? 'Next →' : 'Finish';
       r.onclick = () => { i += 1; i < qs.length ? show() : end(); };
     };

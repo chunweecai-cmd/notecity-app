@@ -40,7 +40,7 @@ export function viewAdd(el) {
     <p class="text-[11px] text-slate-400">Notes stay in this browser. Only upload material you have the right to use — not someone else's paid course content. Record ${esc(who)} only with the permission of everyone speaking.</p>
   </div>`;
   const ta = el.querySelector('#text');
-  const count = () => { el.querySelector('#count').textContent = `${ta.value.length} / ${MAX_CHARS}`; };
+  const count = () => { const c = el.querySelector('#count'); if (c) c.textContent = `${ta.value.length} / ${MAX_CHARS}`; };
   ta.oninput = count;
   el.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; viewAdd(el); });
   el.querySelector('#sample').onclick = () => {
@@ -95,7 +95,7 @@ function pane(p, ta, count) {
       if (paywall('rec')) return;
       useQuota('rec');
       const before = ta.value ? ta.value + ' ' : '';
-      stopRec = startDictation((fin, interim) => { set(before + fin); p.querySelector('#interim').textContent = interim; },
+      stopRec = startDictation((fin, interim) => { set(before + fin); const i = p.querySelector('#interim'); if (i) i.textContent = interim; },
         (state, err) => {
           st.innerHTML = state === 'recording' ? '<span class="text-rose-600 animate-pulse">● Recording</span>' : state === 'error' ? `Error: ${esc(err)}` : 'Stopped';
           if (state === 'stopped') { stopRec = null; b.innerHTML = '<i class="fa fa-circle mr-1"></i> Start'; }
