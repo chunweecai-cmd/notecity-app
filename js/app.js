@@ -14,7 +14,9 @@ import { viewTwin, viewGuestTwin } from './views-twin.js';
 import { viewOnboard, viewMe, viewPrivacy, viewSettings } from './views-me.js';
 import { viewPricing, viewAdmin, viewLegal } from './views-pay.js';
 import { viewBox } from './blindbox.js';
-import { handleReturn, bootstrapHostedCheckout } from './paddle.js';
+// 命名空间导入：即使浏览器缓存到旧版 paddle.js、缺少某个导出，也只是那个功能不可用，
+// 不会因为模块链接失败让整站白屏（2026-12-07 就是这样全站崩的）。
+import * as paddle from './paddle.js';
 
 // [pattern, view, guest-allowed]
 const ROUTES = [
@@ -110,7 +112,7 @@ function tick() {
 }
 
 // New-deploy notice: static hosts cache old JS; offer a one-click refresh instead of a mystery.
-const BUILD = '20261207f';
+const BUILD = '20261207g';
 async function checkBuild() {
   if (document.getElementById('nc-build')) return;
   try {
@@ -147,8 +149,8 @@ window.addEventListener('unhandledrejection', () => broke());
 
 window.addEventListener('hashchange', route);
 setInterval(tick, 60000);
-handleReturn();
-bootstrapHostedCheckout();
+paddle.handleReturn?.();
+paddle.bootstrapHostedCheckout?.();
 route();
 setTimeout(checkBuild, 3000);
 setInterval(checkBuild, 300000);
