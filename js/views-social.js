@@ -69,8 +69,7 @@ function circlesBox(joined) {
 
 function chat(box) {
   const r = seeded('chat' + today());
-  const mates = classmates(8, 'chat');
-  const sim = mates.slice(0, 4).map(mm => ({ who: mm.name, text: pick(PRESETS, r) }));
+  const sim = [];
   const mine = S.classChat.filter(c => c.day === today());
   box.innerHTML = card(`<div class="space-y-1 text-sm max-h-48 overflow-y-auto">${[...sim, ...mine].map(c => `<div><b class="${c.me ? 'text-indigo-600' : ''}">${esc(c.who)}:</b> ${esc(c.text)}</div>`).join('')}</div>
     <div class="flex flex-wrap gap-1 mt-3">${PRESETS.map((p, i) => `<button data-p="${i}" class="text-xs bg-slate-100 rounded-full px-2 py-1">${esc(p)}</button>`).join('')}</div>

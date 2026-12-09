@@ -122,7 +122,8 @@ function cleanMessages(msgs) {
 // --- lightweight, privacy-free visit counting (no IP, no cookie, aggregate only) ---
 // POST /api/hit {t:'view'|'note'|'quiz'|'demo'|'demo_done'|'capture'|'return'}   GET /api/stats?token=…
 // demo = demo opened past step 1; demo_done = landed on the monster reveal; return = came back a day later.
-const KINDS = ['view', 'note', 'quiz', 'demo', 'demo_done', 'capture', 'return'];
+// exam_set = set an exam countdown; dare / card = shared a misconception challenge or monster card.
+const KINDS = ['view', 'note', 'quiz', 'demo', 'demo_done', 'capture', 'return', 'exam_set', 'dare', 'card', 'purchase', 'ui_error'];
 // Launch channels from ?ref= links. Anything else is ignored; 'e2e' marks our own regression runs, which are not counted.
 const CHANNELS = ['hn', 'ph', 'sideproject', 'reddit', 'redditads', 'tiktok', 'youtube', 'instagram', 'x', 'taaft', 'futurepedia', 'toolify', 'betalist', 'discord', 'github', 'ytads', 'gads', 'gsads', 'ytseo'];
 const SOURCES = ['reddit', 'google', 'search', 'social', 'other', 'internal', 'direct'];
@@ -132,7 +133,9 @@ async function hit(request, env) {
   if (!env.STATS) return json({ ok: false, reason: 'no_store' });
   const body = await request.json().catch(() => null);
   if (body?.c === 'e2e') return json({ ok: true, counted: false });
-  const t = KINDS.includes(body?.t) ? body.t : 'view';
+  // Unknown events are dropped, never counted as page views.
+  const t = body?.t === undefined ? 'view' : body.t;
+  if (!KINDS.includes(t)) return json({ ok: true, counted: false });
   const day = new Date().toISOString().slice(0, 10);
   const ref = refClass(request.headers.get('Referer') || body?.r || '');
   await bump(env, `d:${day}:${t}`);

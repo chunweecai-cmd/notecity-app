@@ -7,6 +7,17 @@ import { NPCS, line, befriend, logEvent } from './npc.js';
 import { award, spawnMonster, hitMonster, recordAnswer, bumpWeek, hitBoss } from './game.js';
 import { aiReady, aiExplainFeedback } from './ai.js';
 import { emojiGrid } from './share.js';
+import { attach, enrich } from './misconception.js';
+
+// Diagnosis card shown under a wrong answer. Updated in place when the AI rewrite arrives.
+export function misHtml(m, mis, again = false) {
+  return `<div data-mis="${esc(m.qid)}" class="mt-2 rounded-xl border border-rose-200 bg-white p-3 text-slate-700">
+    <div class="flex items-center gap-2"><span class="text-2xl">${m.emoji}</span><b class="text-rose-700">${esc(m.name)}</b>${mis.ai ? '<span class="text-[10px] bg-indigo-100 text-indigo-700 px-1.5 rounded">AI</span>' : ''}${mis.repeats ? `<span class="text-[10px] bg-rose-100 text-rose-700 px-1.5 rounded">same trap ×${mis.repeats + 1}</span>` : ''}</div>
+    ${mis.taunt ? `<div class="text-[12px] italic text-slate-500 mt-0.5">“${esc(mis.taunt)}”</div>` : ''}
+    <div class="text-[12px] mt-1.5"><b>Why you fell for it:</b> ${esc(mis.why)}</div>
+    <div class="text-[12px] mt-1"><b>Rule for next time:</b> ${esc(mis.rule)}</div>
+    <div class="text-[11px] text-slate-400 mt-1">${again ? 'It got away — back soon.' : 'Hatched — it comes back tomorrow, then in 3, 7 and 14 days.'}</div></div>`;
+}
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 
@@ -37,7 +48,7 @@ export function runQuiz(el, opts) {
       ? `<textarea id="ans" rows="4" class="w-full border rounded-xl p-3 text-sm" placeholder="Explain it like you're teaching a friend…"></textarea>
          <div class="flex justify-between items-center mt-2"><span class="text-[11px] text-slate-400">Practice feedback only — never a grade.</span>${btn('Check', 'data-check')}</div>`
       : `<div class="grid gap-2">${q.options.map((o, k) => `<button data-opt="${k}" class="text-left border-2 border-slate-200 hover:border-indigo-400 rounded-xl px-3 py-2 text-sm bg-white"><b class="text-indigo-600 mr-2">${LETTERS[k]}</b>${esc(o)}</button>`).join('')}</div>`;
-    el.innerHTML = `<div class="p-4 space-y-3">${header()}
+    el.innerHTML = `<div class="p-4 space-y-3">${header()}${trapBanner(q)}
       <div class="flex items-start gap-3 mt-2">${avatar(npc)}<div class="bg-white rounded-2xl rounded-tl-none shadow-sm p-3 text-sm"><b>${esc(npc.name)}</b>${aiBadge}<div>${esc(SCENE[q.type](npc.name.split(' ').pop()))}</div></div></div>
       <div class="bg-indigo-50 rounded-2xl p-4 font-medium leading-relaxed">${esc(q.prompt)}</div>
       ${opt}<div id="fb"></div></div>`;
@@ -62,7 +73,18 @@ export function runQuiz(el, opts) {
     answer(pass, null, note);
   }
 
+  // Monster catch: warn about the trap you fell for last time, without giving the answer away.
+  function trapBanner(q) {
+    if (opts.mode !== 'monsters') return '';
+    const m = S.monsters.find(x => x.qid === q.id);
+    if (!m?.mis) return '';
+    return `<div class="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-[12px]"><b>${m.emoji} ${esc(m.name)}</b> is back.
+      Last time you picked <b>“${esc(m.mis.picked.slice(0, 60))}”</b>. ${m.mis.taunt ? `<i>“${esc(m.mis.taunt)}”</i>` : ''}</div>`;
+  }
+
   function answer(ok, button, extra = '') {
+    const picked = button ? flat[i].q.options[+button.dataset.opt] : (el.querySelector('#ans')?.value || '');
+    const later = [];
     const { q } = flat[i];
     el.querySelectorAll('[data-opt],[data-check]').forEach(b => { b.disabled = true; });
     if (button) button.classList.add(ok ? 'border-emerald-500' : 'border-rose-500', ok ? 'bg-emerald-50' : 'bg-rose-50');
@@ -74,9 +96,9 @@ export function runQuiz(el, opts) {
       recordAnswer(note, q, ok);
       bumpWeek('answered'); if (ok) bumpWeek('correct');
       if (opts.mode === 'monsters') {
-        if (ok) { const h = hitMonster(q.id); if (h?.tamed) { bumpWeek('tamed'); side = `🎉 ${h.m.emoji} ${h.m.name} is tamed and joins your bestiary!`; } else if (h) side = `${h.m.emoji} ${h.m.name} shrinks — next check-in in ${Math.round((h.m.due - Date.now()) / 864e5)} day(s).`; }
-        else { spawnMonster(q); side = 'The monster got away — it will be back soon.'; }
-      } else if (!ok) { const m = spawnMonster(q); side = `${m.emoji} A wild <b>${esc(m.name)}</b> appeared in your city!`; }
+        if (ok) { const h = hitMonster(q.id); if (h?.tamed) { bumpWeek('tamed'); side = `🎉 ${h.m.emoji} <b>${esc(h.m.name)}</b> is tamed — that trap won't catch you again.`; } else if (h) side = `✅ You didn't fall for it this time. ${h.m.emoji} ${esc(h.m.name)} shrinks — next check-in in ${Math.round((h.m.due - Date.now()) / 864e5)} day(s).`; }
+        else { const m = spawnMonster(q); side = misHtml(m, attach(m, q, picked), true); later.push([m, q, true]); }
+      } else if (!ok) { const m = spawnMonster(q); side = misHtml(m, attach(m, q, picked)); later.push([m, q, false]); }
       if (opts.mode === 'boss' && ok) { hitBoss(50); side = '⚔️ 50 damage to Professor Entropy!'; }
       award(ok ? 10 : 2, ok ? 3 : 0);
       save();
@@ -90,6 +112,11 @@ export function runQuiz(el, opts) {
       ${opts.ghost ? `<div class="mt-1">👻 ${esc(opts.ghost.name)} ${opts.ghost.results[i] ? 'got it right' : 'missed it'}.</div>` : ''}</div>
       <div class="text-right mt-3">${btn(i + 1 < flat.length ? 'Next →' : 'Finish', 'data-next')}</div>`;
     fb.querySelector('[data-next]').onclick = () => { i += 1; i < flat.length ? show() : finish(); };
+    // AI diagnosis arrives a moment later; swap the card in place if the learner is still looking at it.
+    for (const [m, q2, again] of later) enrich(m, q2).then(mis => {
+      const box = el.querySelector(`[data-mis="${CSS.escape(m.qid)}"]`);
+      if (mis && box) box.outerHTML = misHtml(m, mis, again);
+    });
   }
 
   function finish() {

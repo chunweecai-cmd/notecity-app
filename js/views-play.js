@@ -4,10 +4,22 @@ import { sceneOf } from './scenes.js';
 import { esc, go, btn, card, bar, today, seeded, shuffle, toast } from './ui.js';
 import { DAILY } from './data.js';
 import { dungeon, objective } from './questions.js';
-import { runQuiz } from './play.js';
+import { runQuiz, teenSafeName } from './play.js';
 import { NPCS, districtList, befriend } from './npc.js';
-import { award, dueMonsters, sleeping, classmates, ghostRun, bossState } from './game.js';
-import { decode, emojiGrid, shareText, appUrl } from './share.js';
+import { award, dueMonsters, sleeping, ghostRun, bossState } from './game.js';
+import { decode, encode, emojiGrid, shareText, shareCard, appUrl } from './share.js';
+
+// "I fell for this — can you?" One-question challenge carrying the trap the sender picked.
+async function dareUrl(m) {
+  const pool = S.notes.flatMap(n => n.questions);
+  let q = pool.find(x => x.id === m.qid);
+  if (q?.type === 'explain') q = pool.find(x => x.pointId === q.pointId && x.noteId === q.noteId && x.type === 'cloze') || q;
+  if (!q || !q.options) return appUrl('/');
+  const payload = await encode({ by: teenSafeName(), t: `Beat ${m.name}`,
+    trap: { name: m.name, emoji: m.emoji, picked: m.mis?.picked || '', rule: m.mis?.rule || '' },
+    qs: [{ ty: q.type, p: q.prompt, o: q.options, a: q.answer, s: q.source, te: q.term }] });
+  return appUrl('/c/' + payload);
+}
 
 const back = (href, label) => `<a href="${href}" class="text-sm text-slate-500"><i class="fa fa-angle-left"></i> ${label}</a>`;
 const tile = (icon, title, sub, href) => `<a href="${href}" class="bg-white border rounded-2xl p-4 flex items-center gap-3"><div class="text-3xl">${icon}</div><div><div class="font-semibold">${title}</div><div class="text-xs text-slate-500">${sub}</div></div></a>`;
@@ -52,9 +64,10 @@ export function viewQuiz(el, mode, id) {
   const opts = { title: n.title, npcId: d.npc, mode, rooms: dungeon(n.questions) };
   if (mode === 'ghost') {
     const qs = shuffle(objective(n.questions)).slice(0, 6);
-    const mate = classmates(10, 'ghost' + id)[Math.floor(Math.random() * 6)];
+    // An honest bot pace-setter, not a fake classmate.
+    const bot = 'Par Bot 🤖';
     opts.rooms = [{ room: 'Race', icon: '👻', qs }];
-    opts.ghost = { name: mate.name, results: ghostRun(mate.name, qs) };
+    opts.ghost = { name: bot, results: ghostRun(bot + id, qs) };
   }
   if (mode === 'duo') opts.title = `${n.title} · duo with ${NPCS[d.npc].name}`;
   opts.onDone = (res, box) => {
@@ -84,14 +97,28 @@ const allQuestions = () => S.notes.flatMap(n => n.questions);
 
 export function viewMonsters(el) {
   const due = dueMonsters(), later = S.monsters.filter(m => !due.includes(m));
-  const row = m => `<div class="flex items-center gap-3 py-2 border-b last:border-0"><span class="text-3xl ${sleeping(m) ? 'opacity-50' : ''}">${m.emoji}</span><div class="flex-1"><div class="font-semibold text-sm">${esc(m.name)} ${sleeping(m) ? '💤' : ''}</div><div class="text-[11px] text-slate-500">${esc(m.term)} · stage ${m.stage + 1}/5</div></div>
-    <span class="text-[11px] text-slate-400">${m.due <= Date.now() ? 'awake' : `in ${Math.ceil((m.due - Date.now()) / 864e5)}d`}</span></div>`;
+  const row = m => `<div class="py-2 border-b last:border-0"><div class="flex items-center gap-3"><span class="text-3xl ${sleeping(m) ? 'opacity-50' : ''}">${m.emoji}</span><div class="flex-1 min-w-0"><div class="font-semibold text-sm">${esc(m.name)} ${sleeping(m) ? '💤' : ''}${m.mis?.repeats ? ` <span class="text-[10px] bg-rose-100 text-rose-700 px-1.5 rounded">same trap ×${m.mis.repeats + 1}</span>` : ''}</div><div class="text-[11px] text-slate-500">${esc(m.term)} · stage ${m.stage + 1}/5</div></div>
+    <span class="text-[11px] text-slate-400">${m.due <= Date.now() ? 'awake' : `in ${Math.ceil((m.due - Date.now()) / 864e5)}d`}</span></div>
+    ${m.mis ? `<div class="ml-11 mt-1 text-[11px] text-slate-600"><div><b>Trap:</b> you picked “${esc(m.mis.picked.slice(0, 50))}”. ${esc(m.mis.why)}</div><div class="mt-0.5"><b>Rule:</b> ${esc(m.mis.rule)}</div>
+      <div class="flex gap-3 mt-1"><button data-mcard="${esc(m.qid)}" class="text-indigo-600 underline">Monster card</button><button data-mdare="${esc(m.qid)}" class="text-indigo-600 underline">Dare a friend</button></div></div>` : ''}</div>`;
   el.innerHTML = `<div class="p-4 space-y-4">${back('#/play', 'Play')}<h1 class="text-xl font-bold">Mistake monsters</h1>
     <p class="text-xs text-slate-500">Every wrong answer becomes a monster. Catch it 5 times over 2 weeks (spaced repetition) to tame it. Monsters you skip just fall asleep — they never get stronger.</p>
     ${card(`<div class="flex justify-between items-center mb-2"><b>Awake (${due.length})</b>${due.length ? btn('Catch them', 'data-catch') : ''}</div>${due.map(row).join('') || '<p class="text-sm text-slate-400">None awake. Nice!</p>'}`)}
     ${later.length ? card(`<b>Resting (${later.length})</b>${later.map(row).join('')}`) : ''}
     ${card(`<b>Bestiary (${S.tamed.length})</b><div class="flex flex-wrap gap-2 mt-2">${S.tamed.map(t => `<span title="${esc(t.term)} · tamed ${t.at}" class="text-3xl">${t.emoji}</span>`).join('') || '<span class="text-sm text-slate-400">Tame monsters to collect them here.</span>'}</div>`)}
   </div>`;
+  const find = id => S.monsters.find(x => x.qid === id);
+  el.querySelectorAll('[data-mcard]').forEach(x => x.onclick = async () => {
+    const m = find(x.dataset.mcard); if (!m) return;
+    try { window.ncHit && window.ncHit('card'); } catch {}
+    shareCard({ title: m.name, big: m.emoji, sub: m.mis.taunt ? `“${m.mis.taunt}”` : `my mistake monster · ${m.term}`,
+      lines: [`I fell for: ${m.mis.picked}`, `Rule: ${m.mis.rule}`], url: await dareUrl(m), emoji: '👾' });
+  });
+  el.querySelectorAll('[data-mdare]').forEach(x => x.onclick = async () => {
+    const m = find(x.dataset.mdare); if (!m) return;
+    try { window.ncHit && window.ncHit('dare'); } catch {}
+    shareText(`I fell for this one on NoteCity 👾 Can you beat ${m.name}?`, await dareUrl(m));
+  });
   const b = el.querySelector('[data-catch]');
   if (b) b.onclick = () => {
     const pool = allQuestions();
@@ -129,17 +156,25 @@ export function viewDaily(el) {
     } });
 }
 
+// Boss questions: your untamed traps first, then the rest of your notes.
+function bossQuestions() {
+  const pool = objective(allQuestions());
+  const mine = S.monsters.map(m => pool.find(q => q.id === m.qid)).filter(Boolean);
+  const rest = shuffle(pool.filter(q => !mine.includes(q)));
+  return [...shuffle(mine), ...rest].slice(0, 5);
+}
+
 export function viewBoss(el) {
-  const b = bossState(), mates = classmates(8, 'boss');
+  const b = bossState();
+  const traps = S.monsters.filter(m => m.mis).slice(0, 4);
   el.innerHTML = `<div class="p-4 space-y-4">${back('#/play', 'Play')}
-    <div class="text-center"><div class="text-7xl">${b.hp ? '🦹' : '🏳️'}</div><h1 class="text-xl font-bold">Professor Entropy</h1><p class="text-xs text-slate-500">Weekly ${sceneOf(S.profile?.mode).group} boss · resets Monday</p></div>
-    ${bar(b.hp / b.max * 100, 'bg-rose-500', 'h-3')}<div class="text-center text-sm">${b.hp ? `${b.hp} / ${b.max} HP left` : 'Defeated! Everyone gets a badge this week 🎉'}</div>
-    ${card(`<div class="font-semibold mb-1">Top fighters this week</div>${mates.slice(0, 5).map((m, i) => `<div class="flex justify-between text-sm py-0.5"><span>${i + 1}. ${esc(m.name)}</span><span>${Math.floor(m.xp / 3)} dmg</span></div>`).join('')}<div class="flex justify-between text-sm py-0.5 font-semibold text-indigo-600"><span>You</span><span>${b.mine} dmg</span></div>
-      <p class="text-[10px] text-slate-400 mt-2">Prototype: other fighters are simulated until class codes go live.</p>`)}
+    <div class="text-center"><div class="text-7xl">${b.hp ? '🦹' : '🏳️'}</div><h1 class="text-xl font-bold">Professor Entropy</h1><p class="text-xs text-slate-500">Your weekly boss · built from your own mistakes · resets Monday</p></div>
+    ${bar(b.hp / b.max * 100, 'bg-rose-500', 'h-3')}<div class="text-center text-sm">${b.hp ? `${b.hp} / ${b.max} HP left · your damage ${b.mine}` : 'Defeated this week! 🎉'}</div>
+    ${card(`<div class="font-semibold mb-1">The boss fights with your traps</div>${traps.map(m => `<div class="text-sm py-0.5">${m.emoji} ${esc(m.name)} <span class="text-[11px] text-slate-500">· ${esc(m.term)}</span></div>`).join('') || '<p class="text-sm text-slate-500">No traps yet — it will use questions from your notes.</p>'}`)}
     ${S.notes.length ? btn('⚔️ Attack (5 questions, 50 dmg each)', 'data-atk', 'w-full bg-rose-600 text-white') : card('<p class="text-sm">Add a note first — your notes are your weapons.</p>')}
   </div>`;
   const a = el.querySelector('[data-atk]');
-  if (a) a.onclick = () => runQuiz(el, { title: 'Boss attack', npcId: 'entropy', mode: 'boss', rooms: [{ room: 'Boss', icon: '🦹', qs: shuffle(objective(allQuestions())).slice(0, 5) }],
+  if (a) a.onclick = () => runQuiz(el, { title: 'Boss attack', npcId: 'entropy', mode: 'boss', rooms: [{ room: 'Boss', icon: '🦹', qs: bossQuestions() }],
     onDone: (r, box) => { box.innerHTML = btn('Back to boss', 'data-b'); box.querySelector('[data-b]').onclick = () => viewBoss(el); } });
 }
 
@@ -148,12 +183,14 @@ export async function viewChallenge(el, payload) {
   let c;
   try { c = await decode(payload); } catch { el.innerHTML = '<div class="p-6 text-center">This challenge link is broken. <a href="#/" class="text-indigo-600">Open NoteCity</a></div>'; return; }
   const qs = c.qs.map((q, i) => ({ id: `c:${i}`, type: q.ty, prompt: q.p, options: q.o, answer: q.a, source: q.s, term: q.te }));
-  el.innerHTML = `<div class="p-5 space-y-4 text-center"><div class="text-6xl">🏙️</div>
-    <h1 class="text-xl font-bold">${esc(c.by)} challenged you!</h1><p class="text-sm text-slate-600">“${esc(c.t)}” · ${qs.length} questions from real study notes</p>
+  const t = c.trap;
+  el.innerHTML = `<div class="p-5 space-y-4 text-center"><div class="text-6xl">${t ? esc(t.emoji) : '🏙️'}</div>
+    <h1 class="text-xl font-bold">${t ? `${esc(c.by)} fell for ${esc(t.name)}. Can you beat it?` : `${esc(c.by)} challenged you!`}</h1><p class="text-sm text-slate-600">${t ? 'One question. Most people fall for the same trap.' : `“${esc(c.t)}” · ${qs.length} questions from real study notes`}</p>
     ${btn('Accept challenge', 'data-go', 'w-full bg-indigo-600 text-white')}<p class="text-[11px] text-slate-400">No sign-up needed. Content was auto-generated from a user's notes and may contain mistakes.</p></div>`;
   el.querySelector('[data-go]').onclick = () => runQuiz(el, { title: c.t, npcId: 'kiri', mode: 'guest', rooms: [{ room: 'Challenge', icon: '🔗', qs }],
     onDone: (res, box) => {
-      box.innerHTML = `${btn('<i class="fa fa-share-alt mr-1"></i> Send my score back', 'data-s')} ${btn('Build my own city — free', 'data-own', 'bg-emerald-600 text-white')}`;
+      const reveal = t ? `<div class="w-full rounded-2xl border border-amber-200 bg-amber-50 p-3 text-left text-[12px]">${res[0] ? `✅ You beat ${esc(t.name)}.` : `😈 You both fell for ${esc(t.name)}!`} ${esc(c.by)} picked <b>“${esc(t.picked.slice(0, 60))}”</b>.${t.rule ? `<div class="mt-1"><b>Rule:</b> ${esc(t.rule)}</div>` : ''}</div>` : '';
+      box.innerHTML = `${reveal}${btn('<i class="fa fa-share-alt mr-1"></i> Send my score back', 'data-s')} ${btn('Find my own monsters — free', 'data-own', 'bg-emerald-600 text-white')}`;
       box.querySelector('[data-s]').onclick = () => shareText(`I took your NoteCity challenge "${c.t}": ${emojiGrid(res)} ${res.filter(Boolean).length}/${res.length}`, location.href);
       box.querySelector('[data-own]').onclick = () => go(S.profile ? '#/add' : '#/onboard');
     } });

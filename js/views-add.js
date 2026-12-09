@@ -43,6 +43,9 @@ export function viewAdd(el) {
   const count = () => { const c = el.querySelector('#count'); if (c) c.textContent = `${ta.value.length} / ${MAX_CHARS}`; };
   ta.oninput = count;
   el.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; viewAdd(el); });
+  // Text pasted on the landing page arrives here once, then is cleared.
+  const draft = sessionStorage.getItem('nc_draft');
+  if (draft) { ta.value = draft; count(); sessionStorage.removeItem('nc_draft'); }
   el.querySelector('#sample').onclick = () => {
     const s = SAMPLES[sc.sample];
     el.querySelector('#title').value = s.title; ta.value = s.text; count();

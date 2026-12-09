@@ -66,7 +66,7 @@ export function handleReturn() {
   const tx = q.get('transaction_id') || q.get('_ptxn') || '';
   S.billing = { plan: planOf(kind), tx, until: addDays(kind === 'semester' ? 120 : 30), at: Date.now() };
   save();
-  toast(`✨ ${planOf(kind) === 'pro' ? 'Pro' : 'Semester pass'} unlocked`);
+  toast(`✨ ${planOf(kind) === 'pro' ? 'Pro' : 'Exam Season Pass'} unlocked`);
   try { window.ncHit && window.ncHit('purchase'); window.adEvent && window.adEvent('purchase'); } catch {}
   return true;
 }
@@ -81,7 +81,7 @@ export async function restore(email, tail) {
   if (!j.ok) return toast(j.error === 'not_found' ? 'No purchase found for that email' : 'Could not restore right now');
   S.billing = { plan: j.plan, email: j.email, until: j.until, at: Date.now() };
   save();
-  toast(`✨ Restored: ${j.plan === 'pro' ? 'Pro' : 'Semester pass'}`);
+  toast(`✨ Restored: ${j.plan === 'pro' ? 'Pro' : 'Exam Season Pass'}`);
 }
 
 export const isPaid = () => {

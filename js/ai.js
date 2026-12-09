@@ -99,6 +99,18 @@ export async function aiExplainFeedback(term, reference, answer) {
   return JSON.parse(out.replace(/^```json|```$/g, ''));
 }
 
+// L2: misconception monster. Why would a learner pick this wrong answer, and what rule stops it next time?
+export async function aiMisconception({ term, sentence, prompt, picked, answer }) {
+  const out = await chat([
+    { role: 'system', content: 'A student answered a study question wrong. Diagnose the misconception behind their exact wrong answer. Reply JSON {"name":"2-3 word monster name that personifies the mistake, e.g. The Comfort Reader","why":"one sentence: the likely reasoning that led to this wrong answer, addressed to the student as you","rule":"one short rule to check next time, max 14 words","taunt":"what the monster says, playful, max 14 words, no insults"}. Ground everything in the source sentence. No new facts.' },
+    { role: 'user', content: `Concept: ${term}\nSource: ${sentence}\nQuestion: ${prompt}\nStudent picked: ${picked}\nCorrect: ${answer}` }
+  ], true);
+  const j = JSON.parse(out.replace(/^```json|```$/g, ''));
+  const clip = (s, n) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, n);
+  if (!j.why || !j.rule) throw new Error('AI misconception incomplete');
+  return { name: clip(j.name, 32), why: clip(j.why, 180), rule: clip(j.rule, 110), taunt: clip(j.taunt, 90) };
+}
+
 // L2: free-form NPC reply, grounded in the user's notes; stays in study/city topics.
 export async function aiNpcReply(npc, memory, context, userText) {
   return chat([

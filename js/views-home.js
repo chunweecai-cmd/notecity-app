@@ -1,4 +1,5 @@
 // Capture-first home: material in -> key ideas + questions -> play. Works without an account.
+import { examCard, bindExam } from './exam.js';
 import { S, isPro, quota, isGuest, isLanding, ensureGuest } from './store.js';
 import { esc, go, btn, card, bar } from './ui.js';
 import { sceneOf } from './scenes.js';
@@ -41,6 +42,12 @@ const DEMO_Q = {
   prompt: 'Your test is in 7 days. According to the passage, what should you do tonight?',
   options: ['Reread the notes four times', 'Take a short quiz, then again tomorrow', 'Highlight the key sentences', 'Watch a video summary instead'],
   answer: 1
+};
+// One misconception per wrong option: the demo shows the real product — a monster that explains your exact trap.
+const DEMO_MIS = {
+  0: { emoji: '🐙', name: 'The Comfort Reader', taunt: 'Read me one more time. You\'ll feel ready.', why: 'Rereading feels productive because the page looks familiar — but familiar isn\'t the same as remembered.', rule: 'If you can\'t say it without looking, you don\'t know it yet.' },
+  2: { emoji: '🖍️', name: 'The Highlighter Ghost', taunt: 'Color it in. That counts as studying, right?', why: 'Highlighting marks what matters, but your brain never has to pull it back out.', rule: 'Close the notes and answer from memory first.' },
+  3: { emoji: '📺', name: 'The Passive Watcher', taunt: 'Just one more summary video…', why: 'A summary is still input. The test asks you for output.', rule: 'Quiz yourself before you review again.' }
 };
 let demoStep = 0, demoPick = null;
 let autoOn = false, autoTimer = null, autoStarted = false;
@@ -113,18 +120,20 @@ function demoHtml() {
     <div class="grid gap-2 mt-3">${DEMO_Q.options.map((o, k) => `<button data-pick="${k}" class="text-left border-2 border-slate-200 hover:border-indigo-400 rounded-xl px-3 py-2 text-[13px] bg-white"><b class="text-indigo-600 mr-2">${'ABCD'[k]}</b>${o}</button>`).join('')}</div>`, 'Question · 1 of 1');
 
   const ok = demoPick === DEMO_Q.answer;
+  const mis = DEMO_MIS[ok ? 0 : demoPick] || DEMO_MIS[0];
   return demoShell(`
     <div class="rounded-2xl p-3 ${ok ? 'bg-emerald-50 text-emerald-900' : 'bg-rose-50 text-rose-900'}">
-      <b class="text-sm">${ok ? '✅ Right — most people pick A.' : '❌ Not quite. This is exactly how a monster is born.'}</b>
-      <p class="text-[12px] mt-1 text-slate-600">${ok ? 'Miss it once and it comes back like this:' : 'The answer was B: short quiz tonight, then again tomorrow.'}</p>
+      <b class="text-sm">${ok ? '✅ Right — most people pick A.' : '❌ Not quite. Let\'s see why you picked that.'}</b>
+      <p class="text-[12px] mt-1 text-slate-600">${ok ? 'Here\'s the monster that catches everyone else:' : 'The answer was B: short quiz tonight, then again tomorrow.'}</p>
     </div>
-    <div class="mt-3 rounded-2xl border border-rose-200 bg-white p-3 flex items-center gap-3">
-      <div class="text-4xl">👾</div>
-      <div class="flex-1"><b class="text-sm">Forgetling · “spacing effect”</b>
-        <div class="text-[11px] text-slate-500">Hatched from a missed question</div>
-        <div class="text-[11px] mt-1"><span class="nc-chip">due tomorrow</span> <span class="nc-chip">then 3 · 7 · 14 days</span></div></div>
+    <div class="nc-pop mt-3 rounded-2xl border border-rose-200 bg-white p-3">
+      <div class="flex items-center gap-3"><div class="text-4xl">${mis.emoji}</div>
+        <div class="flex-1"><b class="text-sm text-rose-700">${mis.name}</b><div class="text-[11px] italic text-slate-500">“${mis.taunt}”</div></div></div>
+      <div class="text-[12px] mt-2"><b>Why you fell for it:</b> ${mis.why}</div>
+      <div class="text-[12px] mt-1"><b>Rule for next time:</b> ${mis.rule}</div>
+      <div class="text-[11px] mt-2"><span class="nc-chip">back tomorrow</span> <span class="nc-chip">then 3 · 7 · 14 days</span></div>
     </div>
-    <p class="text-[12px] text-slate-600 mt-3 leading-snug">That is the whole product: <b>your mistakes become your review schedule.</b> Catch it 5 times and it is tamed; skip it and it just sleeps.</p>
+    <p class="text-[12px] text-slate-600 mt-3 leading-snug">That's NoteCity: <b>every mistake gets a name, a reason and a rule</b> — and it comes back to check you don't fall for it again.</p>
     <button data-demo="own" class="mt-3 w-full rounded-xl bg-slate-900 text-white font-bold py-3 text-sm active:scale-95 transition">Build mine from my notes →</button>
     <button data-demo="again" class="mt-2 w-full text-[11px] text-slate-500 underline">Replay the demo</button>`, 'Demo complete');
 }
@@ -162,7 +171,11 @@ function guestHome(el) {
       <div class="text-center md:text-left pt-2">
         <span class="nc-chip">Free while in beta · no sign-up · 20-second demo</span>
         <h1 class="text-[30px] md:text-[42px] leading-[1.05] font-black mt-3">Your mistakes become <span class="text-indigo-600">monsters.</span><br class="hidden md:block"> Monsters become memory.</h1>
-        <p class="text-[15px] text-slate-600 mt-3 max-w-md mx-auto md:mx-0">Paste a lecture, a PDF or a YouTube link. Key points in seconds — then a quiz that remembers what you missed.</p>
+        <p class="text-[15px] text-slate-600 mt-3 max-w-md mx-auto md:mx-0">The study app that knows <b>why</b> you got it wrong. Paste a lecture — get a quiz, and every mistake becomes a monster that explains your trap and checks you don't fall for it again.</p>
+        <form data-paste class="mt-4 max-w-md mx-auto md:mx-0 text-left">
+          <textarea name="t" rows="3" maxlength="20000" class="w-full rounded-2xl border-2 border-slate-200 focus:border-indigo-400 bg-white p-3 text-[13px]" placeholder="Paste today's lecture notes here…"></textarea>
+          <button class="mt-2 w-full rounded-xl bg-indigo-600 text-white font-bold py-3 text-sm">Turn it into a quiz →</button>
+        </form>
         <div class="flex flex-wrap gap-1.5 justify-center md:justify-start mt-3">
           ${['AP Psychology', 'IB Biology', 'Organic Chemistry', 'USMLE Step 1'].map(t => `<span class="nc-chip">${t}</span>`).join('')}
         </div>
@@ -217,6 +230,15 @@ function guestHome(el) {
   autoOn = false; autoStarted = false; clearTimeout(autoTimer);
   renderDemo(el);
   bindCaps(el);
+  // Paste-first: carry the text into the add page, which prefills it.
+  const pf = el.querySelector('[data-paste]');
+  if (pf) pf.onsubmit = e => {
+    e.preventDefault();
+    const t = pf.t.value.trim();
+    if (t.split(/\s+/).length < 20) { pf.t.focus(); pf.t.placeholder = 'Paste at least a paragraph (20+ words)…'; return; }
+    try { sessionStorage.setItem('nc_draft', t.slice(0, 20000)); } catch {}
+    startCapture('doc');
+  };
   el.querySelectorAll('[data-demo-start]').forEach(b => b.onclick = () => { el.querySelector('#demo').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
 
   // One silent pass the moment the card is on screen; any touch hands control over.
@@ -270,6 +292,7 @@ export function viewHome(el) {
       <a href="#/daily" class="shrink-0 text-[11px] font-semibold text-indigo-600">🧩 Daily</a>
     </div>
     ${today}
+    ${examCard()}
     <div>${capRow()}</div>
     ${isGuest() ? `<a href="#/onboard" class="flex items-center gap-3 bg-slate-900 text-white rounded-2xl p-3"><span class="text-2xl">✨</span><span class="flex-1 text-sm"><b>Keep your progress</b><span class="block text-xs text-white/70">20-second setup unlocks AI boost, streaks and your city</span></span><i class="fa fa-angle-right"></i></a>` : ''}
 
@@ -280,11 +303,12 @@ export function viewHome(el) {
           ${quick('⚡', 'Swipe', '#/swipe')}${quick('🕵️', 'Imposter', '#/imposter')}${quick('🦹', 'Boss', '#/boss')}${quick('🎁', 'Box', '#/box')}
         </div>
         <a href="#/notes" class="block text-center text-xs text-slate-500 py-1">Library · ${S.notes.length} notes →</a>
-        <a href="#/world" class="block text-center text-xs text-slate-500 py-1">✦ Visit your world · ${bossState().fighters} ${sc.unit} studying today →</a>
+        <a href="#/world" class="block text-center text-xs text-slate-500 py-1">✦ Visit your world →</a>
       </div>
     </details>
   </div>`;
   bindCaps(el);
+  bindExam(el);
 }
 
 const SOURCE = { rec: '🎙 recording', photo: '📷 photo', doc: '📄 document', link: '🔗 captions' };

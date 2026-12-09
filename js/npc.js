@@ -93,30 +93,35 @@ export async function npcReply(id, text) {
 export const legends = () => [...SEED_LEGENDS, ...S.legends.filter(l => l.public).map(l => l.text)];
 
 // ---------- Daily NPC feed (L1 stand-in: built from class data + templates) ----------
+// Real callout from your own trap journal (no simulated classmates).
+function trapLine() {
+  const m = S.monsters.filter(x => x.mis).sort((a, b) => (b.mis.repeats || 0) - (a.mis.repeats || 0))[0];
+  if (!m) return 'No traps yet. Every wrong answer becomes a monster that explains why you fell for it.';
+  return `${m.emoji} ${m.name} keeps catching you on "${m.term}". Dare a friend with it from the Monsters page.`;
+}
+
 export function feed() {
   const r = seeded('feed' + today());
   const terms = allTerms();
   const term = pick(terms, r) || 'the first chapter';
   const boss = bossState();
-  const mates = classmates(8, 'feed');
   const d = districtList()[0];
   const unit = scene().unit;
   const posts = [
-    { npc: d.npc, text: `${12 + Math.floor(r() * 20)} ${unit} finished quests in ${d.name} today. Someone answered "${term}" with something wild 🙈 — practice it before I quiz you!` },
+    { npc: d.npc, text: `Tricky one in ${d.name} today: "${term}". Practice it before I quiz you!` },
     { npc: 'kiri', text: dueMonsters().length ? `${dueMonsters().length} mistake monsters are awake. Catch them while they're small!` : 'All monsters are asleep. Perfect day to add a new note.' },
     { npc: 'sam', text: `Legend of the day: "${pick(legends(), r)}"` },
-    { npc: 'entropy', text: `Mwahaha! My weekly boss still has ${boss.hp} HP. ${boss.fighters} of you can't stop me!` },
-    { npc: isOrgScene(S.profile?.mode) ? 'jo' : 'ada', text: `Shout-out to ${mates[0].name} for the top XP today (${mates[0].xp}). Who's next?` }
+    { npc: 'entropy', text: `Mwahaha! My weekly boss still has ${boss.hp} HP. Your mistakes are my army!` },
+    { npc: isOrgScene(S.profile?.mode) ? 'jo' : 'ada', text: trapLine() }
   ];
-  return posts.map((p, i) => ({ ...p, id: `${today()}-${i}`, likes: 5 + Math.floor(r() * 60) }));
+  return posts.map((p, i) => ({ ...p, id: `${today()}-${i}`, likes: 0 }));
 }
 
 // ---------- Matchmaking: AI social -> real social ----------
 export function matchSuggestion() {
   const term = weakest(1)[0] || pick(allTerms());
   if (!term) return null;
-  const mate = classmates(10, 'match')[Math.floor(seeded('m' + today())() * 6) + 2];
-  return { term, mate: mate.name };
+  return { term, mate: 'a friend' };
 }
 
 // ---------- Weekly letter from the guardian (L1 batch in production) ----------

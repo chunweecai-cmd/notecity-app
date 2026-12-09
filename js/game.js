@@ -1,5 +1,6 @@
 // Game rules: XP/levels, streak with free freezes, mistake monsters (spaced repetition),
 // buildings, season pass, weekly class boss, simulated classmates. No AI calls.
+import { examCap } from './exam.js';
 import { S, save, weekId, markWeak, isTeen } from './store.js';
 import { today, seeded, toast } from './ui.js';
 import { CLASSMATES, SEASON_REWARDS } from './data.js';
@@ -65,7 +66,7 @@ export function hitMonster(qid) {
     S.tamed.push({ name: m.name, emoji: m.emoji, term: m.term, at: today() });
     return { tamed: true, m };
   }
-  m.due = Date.now() + INTERVALS[m.stage] * DAY;
+  m.due = examCap(Date.now() + INTERVALS[m.stage] * DAY);
   return { tamed: false, m };
 }
 export const dueMonsters = () => S.monsters.filter(m => m.due <= Date.now());
@@ -111,11 +112,10 @@ export const BOSS_HP = 2000;
 export function bossState() {
   const w = weekId();
   if (S.boss.week !== w) { S.boss = { week: w, dmg: 0 }; save(); }
-  const dayOfWeek = (new Date().getDay() + 6) % 7 + 1;
-  const r = seeded(w);
-  const classDmg = Math.floor(dayOfWeek * (150 + r() * 80));
-  const hp = Math.max(0, BOSS_HP - classDmg - S.boss.dmg);
-  return { hp, max: BOSS_HP, classDmg, mine: S.boss.dmg, fighters: 9 + Math.floor(r() * 14) };
+  // Personal weekly boss: only your own damage counts (no simulated classmates).
+  const max = 500;
+  const hp = Math.max(0, max - S.boss.dmg);
+  return { hp, max, mine: S.boss.dmg };
 }
 export function hitBoss(n) { bossState(); S.boss.dmg += n; save(); }
 

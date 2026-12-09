@@ -8,16 +8,18 @@ import { openCheckout } from './paddle.js';
 const EUUK = () => ['EU', 'UK'].includes(S.profile?.region);
 const PLANS = [
   { id: 'month', name: 'Pro Monthly', price: 'US$9.99 / month', note: 'Renews monthly · cancel anytime' },
-  { id: 'semester', name: 'Pro Semester', price: 'US$29 / 4 months', note: 'One payment · does not auto-renew' }
+  { id: 'semester', name: 'Exam Season Pass', price: 'US$29 / 4 months', note: 'One payment covers a whole term of exams · does not auto-renew' }
 ];
 
 export function viewPricing(el) {
   const row = (f, a, b) => `<tr class="border-b"><td class="py-1.5">${f}</td><td class="text-center">${a}</td><td class="text-center font-semibold">${b}</td></tr>`;
   el.innerHTML = `<div class="p-4 space-y-4"><a href="#/me" class="text-sm text-slate-500"><i class="fa fa-angle-left"></i> Me</a><h1 class="text-xl font-bold">Plans</h1>
     ${card(`<table class="w-full text-xs"><tr class="text-slate-500"><th class="text-left">Feature</th><th>Free</th><th>Pro</th></tr>
+      ${row('Misconception monsters — every mistake named', '✓', '✓')}${row('AI coach: why you fell for it + the rule that stops it*', '3 / day', 'Unlimited')}
+      ${row('Repeat-trap alerts & exam countdown', '✓', '✓')}
       ${row('Lecture recordings', '2 / week', 'Unlimited')}${row('Photo scans', '10 / week', 'Unlimited')}${row('PDF / long text', '3 / week', 'Unlimited')}
-      ${row('Smart character replies*', '3 / day', '50 / day')}${row('Quests, monsters, daily, boss', '✓', '✓')}${row('Challenge links & twin', '✓', '✓')}</table>
-      <p class="text-[10px] text-slate-400 mt-2">*Needs AI boost. All game features stay free — Pro only removes capture limits.</p>`)}
+      ${row('Smart character replies*', '3 / day', '50 / day')}${row('Quests, daily, boss, challenge links', '✓', '✓')}</table>
+      <p class="text-[10px] text-slate-400 mt-2">*Needs AI boost (adults only). Free always names your mistake on-device; Pro adds the unlimited AI coach that explains why and watches for the same trap next time.</p>`)}
     ${isPro() ? card(`<div class="font-semibold">You're on ${esc(S.sub?.name || 'Pro')} (demo)</div><div class="text-xs text-slate-500">Next renewal: ${esc(S.sub?.renews || '—')}. We email a reminder 7 days before any renewal or trial end.</div>
       <div class="mt-3">${btn('Manage or cancel subscription', 'data-cancel', 'w-full bg-indigo-600 text-white')}</div><p class="text-[10px] text-slate-400 mt-1">Opens Paddle's secure portal. One click, no calls, no "are you sure" maze. You keep Pro until the period ends.</p>`)
       : PLANS.map(p => card(`<div class="flex justify-between items-center"><div><div class="font-semibold">${p.name}</div><div class="text-xs text-slate-500">${p.price} · ${p.note}</div></div>${btn('Choose', `data-buy="${p.id}"`)}</div>`)).join('')}
