@@ -137,21 +137,37 @@ function dailyQuestions(day = today()) {
   return shuffle(DAILY, r).slice(0, 5).map(([p, o, a], i) => ({ id: `daily:${day}:${i}`, type: 'decide', prompt: p, options: o, answer: o[a], source: `${o[a]}`, term: o[a] }));
 }
 const dailyNo = () => Math.floor((new Date(today()) - new Date('2026-09-01')) / 864e5) + 1;
+// Monster of the day: one classic study misconception for everyone, rotating by date (Wordle-style).
+const DAY_MONS = [
+  ['🐙', 'The Comfort Reader', 'Rereading feels like knowing. Read me once more…'],
+  ['🦎', 'The Highlighter Mimic', 'Yellow means learned, right? Right?'],
+  ['🐌', 'The Night-Before Crammer', 'Why start today when tomorrow-night you exists?'],
+  ['🦚', 'The Confident Guesser', 'Sounds right, feels right — must be right.'],
+  ['🐒', 'The Multitasker', 'Notes, phone and a show at once. Easy.'],
+  ['🦉', 'The Word Swapper', 'Two terms that look alike are basically the same.']
+];
+const dayMon = () => DAY_MONS[(dailyNo() - 1) % DAY_MONS.length];
+const tamedToday = res => res.filter(Boolean).length >= 4;
 
 export function viewDaily(el) {
-  const done = S.daily[today()];
-  const share = res => shareText(`NoteCity Daily #${dailyNo()} 🧩\n${emojiGrid(res)} ${res.filter(Boolean).length}/5`, appUrl('/daily'));
+  const done = S.daily[today()], m = dayMon();
+  const line = res => tamedToday(res) ? `${m[1]} is tamed for today ✨` : `${m[1]} got away — new monster tomorrow`;
+  const share = res => {
+    try { window.ncHit && window.ncHit('card'); } catch {}
+    shareText(`NoteCity monster of the day #${dailyNo()}: ${m[0]} ${m[1]}\n${emojiGrid(res)} ${res.filter(Boolean).length}/5 — can you beat it?`, appUrl('/daily'));
+  };
   if (done) {
-    el.innerHTML = `<div class="p-5 text-center space-y-4">${back('#/play', 'Play')}<div class="text-5xl">🧩</div><h1 class="text-xl font-bold">Daily #${dailyNo()} done</h1>
-      <div class="text-3xl tracking-widest">${emojiGrid(done.answers)}</div><p class="text-sm text-slate-500">Come back tomorrow for a new one.</p>${btn('<i class="fa fa-share-alt mr-1"></i> Share grid', 'data-s')}</div>`;
+    el.innerHTML = `<div class="p-5 text-center space-y-4">${back('#/play', 'Play')}<div class="text-6xl">${m[0]}</div><h1 class="text-xl font-bold">${esc(line(done.answers))}</h1>
+      <p class="text-sm italic text-slate-500">“${esc(m[2])}”</p>
+      <div class="text-3xl tracking-widest">${emojiGrid(done.answers)}</div><p class="text-sm text-slate-500">Daily #${dailyNo()} · come back tomorrow for a new monster.</p>${btn('<i class="fa fa-share-alt mr-1"></i> Share grid', 'data-s')}</div>`;
     el.querySelector('[data-s]').onclick = () => share(done.answers);
     return;
   }
-  // 'guest' mode = no monsters from general-knowledge questions; XP is awarded once below.
-  runQuiz(el, { title: `Daily puzzle #${dailyNo()}`, npcId: 'kiri', mode: 'guest', rooms: [{ room: 'Daily', icon: '🧩', qs: dailyQuestions() }],
+  // 'guest' mode = no monsters from general-knowledge questions; XP is awarded once below. 4/5 tames today's monster.
+  runQuiz(el, { title: `${m[0]} ${m[1]} · Daily #${dailyNo()}`, npcId: 'kiri', mode: 'guest', rooms: [{ room: 'Daily', icon: m[0], qs: dailyQuestions() }],
     onDone: (res, box) => {
       S.daily[today()] = { answers: res }; save(); award(15 + res.filter(Boolean).length * 5, 5);
-      box.innerHTML = btn('<i class="fa fa-share-alt mr-1"></i> Share grid', 'data-s');
+      box.innerHTML = `<p class="text-sm font-semibold mb-2">${esc(line(res))}</p>` + btn('<i class="fa fa-share-alt mr-1"></i> Share grid', 'data-s');
       box.querySelector('[data-s]').onclick = () => share(res);
     } });
 }
