@@ -17,7 +17,10 @@ export function misHtml(m, mis, again = false) {
     ${mis.taunt ? `<div class="text-[12px] italic text-slate-500 mt-0.5">“${esc(mis.taunt)}”</div>` : ''}
     <div class="text-[12px] mt-1.5"><b>Why you fell for it:</b> ${esc(mis.why)}</div>
     <div class="text-[12px] mt-1"><b>Rule for next time:</b> ${esc(mis.rule)}</div>
-    <div class="text-[11px] text-slate-400 mt-1">${again ? 'It got away — back soon.' : 'Hatched — it comes back tomorrow, then in 3, 7 and 14 days.'}</div></div>`;
+    <div class="flex items-center justify-between mt-1.5">
+      <span class="text-[11px] text-slate-400">${again ? 'It got away — back soon.' : 'Hatched — back tomorrow, then 3 / 7 / 14 days.'}</span>
+      <a href="#/pet" class="text-[11px] font-semibold text-indigo-600"><i class="fa fa-share-alt mr-1"></i>Share</a>
+    </div></div>`;
 }
 
 const LETTERS = ['A', 'B', 'C', 'D'];

@@ -1,7 +1,7 @@
 // Capture-first home: material in -> key ideas + questions -> play. Works without an account.
 import { examCard, bindExam } from './exam.js';
 import { S, isPro, quota, isGuest, isLanding, ensureGuest } from './store.js';
-import { esc, go, btn, card, bar } from './ui.js';
+import { esc, go, btn, card, bar, modal } from './ui.js';
 import { sceneOf } from './scenes.js';
 import { mastery, buildingLevel, BUILDINGS, dueMonsters, bossState, level } from './game.js';
 
@@ -18,6 +18,17 @@ const TONE = { rec: 'from-rose-500 to-orange-400', photo: 'from-sky-500 to-blue-
 export function startCapture(tab) {
   try { window.ncHit && window.ncHit('capture'); } catch {}
   if (!ensureGuest()) return go('#/onboard');
+  // 免费额度用完：先给一次低价续养，而不是硬拦成一个付费墙。
+  if (!isPro() && (S.notes || []).length >= 2) {
+    const m = modal(`<div class="text-center"><div class="text-5xl mb-2">👾</div>
+      <div class="font-bold">Your monster is already Lv ${Math.min(5, (S.notes || []).length + 1)}.</div>
+      <p class="text-xs text-slate-500 mt-1">Keep feeding it for a week — US$1.99, one payment, no auto-renew.</p>
+      <div class="mt-3 space-y-2">${btn('Keep my monster — $1.99 / 7 days', 'data-k', 'w-full bg-indigo-600 text-white')}
+      <button data-skip class="w-full text-xs text-slate-500 underline">Not now</button></div></div>`);
+    m.el.querySelector('[data-k]').onclick = () => { m.close(); go('#/pay'); };
+    m.el.querySelector('[data-skip]').onclick = () => { m.close(); go(`#/add?t=${tab}`); };
+    return;
+  }
   go(`#/add?t=${tab}`);
 }
 
@@ -180,7 +191,13 @@ function guestHome(el) {
     <section class="md:grid md:grid-cols-[1.02fr_.98fr] md:gap-10 md:items-center">
       <div class="text-center md:text-left pt-2">
         <span class="nc-chip">Free while in beta · no sign-up · first 2 quizzes free</span>
+        <div class="flex md:justify-start justify-center items-end gap-2 mt-4" aria-hidden="true">
+          <div class="nc-hero-mon">👾</div>
+          <div class="text-left"><div class="text-[11px] uppercase tracking-widest text-slate-400">your monster</div>
+          <div class="text-[13px] font-semibold text-rose-600">it just ate a wrong answer</div></div>
+        </div>
         <h1 class="text-[30px] md:text-[42px] leading-[1.05] font-black mt-3">Your mistakes become <span class="text-indigo-600">monsters.</span><br class="hidden md:block"> Monsters become memory.</h1>
+        <p class="text-[13px] text-slate-500 mt-2">Paste a lecture → get a quiz → every mistake becomes a monster you feed and slim down.</p>
         <p class="text-[15px] text-slate-600 mt-3 max-w-md mx-auto md:mx-0">The study app that knows <b>why</b> you got it wrong. Paste a lecture — get a quiz, and every mistake becomes a monster that explains your trap and checks you don't fall for it again.</p>
         <div class="mt-4 max-w-md mx-auto md:mx-0 rounded-2xl border border-slate-200 bg-white px-3 py-2.5">
           <div class="text-[10px] uppercase tracking-widest text-slate-400 mb-1.5">Adopt one · feed it your mistakes</div>
@@ -188,8 +205,9 @@ function guestHome(el) {
           <div class="text-[11px] text-slate-500 mt-1 text-center">Wrong answer = junk food. Correction = it slims down. Five stages, forever yours.</div>
         </div>
         <form data-paste class="mt-4 max-w-md mx-auto md:mx-0 text-left">
-          <textarea name="t" rows="3" maxlength="20000" class="w-full rounded-2xl border-2 border-slate-200 focus:border-indigo-400 bg-white p-3 text-[13px]" placeholder="Paste today's lecture notes here…"></textarea>
+          <textarea name="t" rows="3" maxlength="20000" class="w-full rounded-2xl border-2 border-slate-200 focus:border-indigo-400 bg-white p-3 text-[13px]" placeholder="Paste your lecture notes here — or tap “Use this sample” below."></textarea>
           <button class="mt-2 w-full rounded-xl bg-indigo-600 text-white font-bold py-3 text-sm">Turn it into a quiz →</button>
+          <button type="button" data-fill class="mt-1.5 w-full text-[11px] text-slate-500 underline">Use this sample lecture</button>
         </form>
         <div class="flex flex-wrap gap-1.5 justify-center md:justify-start mt-3">
           ${['AP Psychology', 'IB Biology', 'Organic Chemistry', 'USMLE Step 1'].map(t => `<span class="nc-chip">${t}</span>`).join('')}
@@ -246,6 +264,8 @@ function guestHome(el) {
   renderDemo(el);
   bindCaps(el);
   // Paste-first: carry the text into the add page, which prefills it.
+  const fill = el.querySelector('[data-fill]');
+  if (fill) fill.onclick = () => { const pf0 = el.querySelector('[data-paste]'); if (pf0) { pf0.t.value = DEMO_TEXT; pf0.t.focus(); } };
   const pf = el.querySelector('[data-paste]');
   if (pf) pf.onsubmit = e => {
     e.preventDefault();
