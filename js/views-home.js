@@ -275,7 +275,12 @@ function guestHome(el) {
     if (words < 20) {
       pf.t.focus();
       pf.t.classList.add('border-rose-400');
-      const hint = pf.querySelector('[data-hint]') || Object.assign(document.createElement('p'), { dataset: { hint: '1' }, className: 'text-[11px] text-rose-500 mt-1' });
+      let hint = pf.querySelector('[data-hint]');
+      if (!hint) {
+        hint = document.createElement('p');
+        hint.dataset.hint = '1';
+        hint.className = 'text-[11px] text-rose-500 mt-1';
+      }
       hint.textContent = words < 3 ? 'Paste a little more — a full paragraph works best.' : `Need a bit more text: ${words}/20 words.`;
       if (!hint.parentElement) pf.appendChild(hint);
       setTimeout(() => pf.t.classList.remove('border-rose-400'), 1600);
