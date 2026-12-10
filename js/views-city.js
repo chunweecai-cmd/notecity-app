@@ -63,6 +63,7 @@ function petCard() {
     <div class="min-w-0">
       <div class="font-semibold truncate">${esc(p.name)} <span class="text-xs text-slate-500">· ${petLabel(lv)}</span></div>
       <div class="text-[11px] text-slate-500">近 7 天 ${st.total} 题 · 错误率 ${st.rate}%</div>
+      <div class="text-[11px] text-indigo-600 mt-0.5">${st.total ? (st.rate > 25 ? '它有点胖了 — feed it 3 correct answers' : '它正瘦下来 — feed it today to keep going') : '还没喂过 — feed it your first quiz'}</div>
       ${bar((lv + 1) / 5 * 100, 'bg-emerald-500', 'h-1.5 mt-1')}
       ${guard}
       <a href="#/pet" class="text-[11px] text-indigo-600">查看成长与排名 <i class="fa fa-angle-right"></i></a>
@@ -172,12 +173,31 @@ export function viewPet(el) {
       ${['肥胖', '轻度胖', '微胖', '正常', '苗条'].map((n, i) => `<div class="${i === lv ? 'text-indigo-600 font-bold' : ''}">${n}</div>`).join('')}
       </div>
       <p class="text-[11px] text-slate-400 mt-2">答错一次 +2 分体重，订正 +1，怪物的旧陷阱答对 +3。分数越高越苗条。</p>`)}
+    ${(() => {
+      const names = {};
+      (S.monsters || []).forEach(m => { if (m.mis?.name) names[m.mis.name] = (names[m.mis.name] || 0) + 1; });
+      const top = Object.entries(names).sort((a, b) => b[1] - a[1]).slice(0, 3);
+      if (!top.length) return '';
+      return card(`<div class="font-semibold text-sm mb-1">本周你最常掉进的陷阱</div>
+        ${top.map(([n, c]) => `<div class="flex justify-between text-sm py-0.5"><span>${esc(n)}</span><span class="text-slate-500">${c} 次</span></div>`).join('')}
+        <p class="text-[10px] text-slate-400 mt-1">这是通用 AI 给不了的东西：它只会说你错了，我们说得出你错在哪一类。</p>`);
+    })()}
     <div id="lb">${card(`<div class="text-xs text-slate-400">正在读取同考期排名…</div>`)}</div>
     <div class="flex gap-2">
+      <button data-pet-chal class="flex-1 rounded-xl bg-emerald-600 text-white font-semibold px-3 py-2 text-sm">Challenge a friend</button>
       ${btn('生成分享卡', 'data-pet-share', 'flex-1 bg-indigo-600 text-white')}
       <button data-pet-rename class="flex-1 border rounded-xl px-3 py-2 text-sm">改名</button>
     </div>
   </div>`;
+  el.querySelector('[data-pet-chal]').onclick = async () => {
+    const { encode, appUrl, shareText } = await import('./share.js');
+    const mon = (S.monsters || []).find(m => m.mis) || (S.monsters || [])[0];
+    const hard = S.notes.flatMap(n => n.questions || []).find(q => mon && q.id === mon.qid);
+    if (!hard) { toast('先做几道题，才有陷阱可以挑战'); return; }
+    const payload = await encode({ t: hard.term, by: teenSafeName(), qs: [{ ty: hard.type, p: hard.prompt, o: hard.options, a: hard.answer, s: hard.source, te: hard.term }],
+      trap: mon?.mis ? { name: mon.mis.name, emoji: mon.emoji, picked: mon.mis.picked, rule: mon.mis.rule } : null });
+    shareText('I fell for this trap. Can you beat it?', appUrl('/c/' + payload));
+  };
   el.querySelector('[data-pet-share]').onclick = async () => {
     const { shareCard, appUrl } = await import('./share.js');
     shareCard({ title: `${p.name} · ${petLabel(lv)}`, big: `Lv ${lv + 1}/5`, sub: `错误率 ${st.rate}% · ${st.total} 题`, lines: ['答错变胖，订正变瘦', '你的怪物养到几级了？'], url: appUrl('/'), emoji: p.emoji });

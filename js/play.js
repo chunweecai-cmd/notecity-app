@@ -8,7 +8,7 @@ import { award, spawnMonster, hitMonster, recordAnswer, bumpWeek, hitBoss } from
 import { aiReady, aiExplainFeedback } from './ai.js';
 import { emojiGrid } from './share.js';
 import { attach, enrich } from './misconception.js';
-import { level as petLevel, feed, label as petLabel, pet } from './pet.js';
+import { level as petLevel, feed, label as petLabel, pet, boost as petBoost } from './pet.js';
 
 // Diagnosis card shown under a wrong answer. Updated in place when the AI rewrite arrives.
 export function misHtml(m, mis, again = false) {
@@ -100,7 +100,7 @@ export function runQuiz(el, opts) {
       if (petLevel() !== lvBefore) side = `🪞 <b>${esc(pet().name || 'Your monster')}</b> ${petLevel() > lvBefore ? 'slimmed down' : 'just ate junk food'} — ${petLabel()}.`;
       bumpWeek('answered'); if (ok) bumpWeek('correct');
       if (opts.mode === 'monsters') {
-        if (ok) { const h = hitMonster(q.id); if (h?.tamed) { bumpWeek('tamed'); side = `🎉 ${h.m.emoji} <b>${esc(h.m.name)}</b> is tamed — that trap won't catch you again.`; } else if (h) side = `✅ You didn't fall for it this time. ${h.m.emoji} ${esc(h.m.name)} shrinks — next check-in in ${Math.round((h.m.due - Date.now()) / 864e5)} day(s).`; }
+        if (ok) { const h = hitMonster(q.id); if (h && petBoost(q.id)) side = '✨ Same trap, second time — you beat it. Your monster slimmed down for good.'; if (h?.tamed) { bumpWeek('tamed'); side = `🎉 ${h.m.emoji} <b>${esc(h.m.name)}</b> is tamed — that trap won't catch you again.`; } else if (h) side = `✅ You didn't fall for it this time. ${h.m.emoji} ${esc(h.m.name)} shrinks — next check-in in ${Math.round((h.m.due - Date.now()) / 864e5)} day(s).`; }
         else { const m = spawnMonster(q); side = misHtml(m, attach(m, q, picked), true); later.push([m, q, true]); }
       } else if (!ok) { const m = spawnMonster(q); side = misHtml(m, attach(m, q, picked)); later.push([m, q, false]); }
       if (opts.mode === 'boss' && ok) { hitBoss(50); side = '⚔️ 50 damage to Professor Entropy!'; }

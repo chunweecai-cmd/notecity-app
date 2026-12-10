@@ -98,3 +98,14 @@ export function bodyCss(lv = level()) {
   const bg = ['#94a3b8', '#a8b4c4', '#b9c6d6', '#c7d7ea', '#dbe9fb'][lv];
   return { width: w, height: h, borderRadius: r, background: bg };
 }
+
+// 同一个陷阱第二次答对：永久瘦一档，只算一次。这是把"记住了"变成看得见奖励的地方。
+export function boost(qid) {
+  const p = pet();
+  p.boosted ||= {};
+  if (p.boosted[qid]) return false;
+  p.boosted[qid] = today();
+  p.score = Math.min(SCORE_MAX, p.score + 6);
+  save();
+  return true;
+}
