@@ -72,10 +72,14 @@ async function openPortal(email) {
 
 // Clear pre-purchase disclosure (FTC negative-option rule, California ARL, EU/UK consumer law).
 function checkout(el, p) {
-  const monthly = p.id === 'month';
-  const terms = monthly
-    ? `<li>You are charged <b>US$9.99</b> now, then US$9.99 every month until you cancel.</li><li>Renews automatically. Cancel anytime in Me → Plans, one click.</li>`
-    : `<li>You are charged <b>US$29 once</b> for 4 months of access.</li><li>This does not renew. No further charge.</li>`;
+  // Must match the Paddle prices in paddle-config.json — the guard script checks this.
+  const TERMS = {
+    starter: `<li>You are charged <b>US$1.99 once</b> for 7 days of access.</li><li>This does not renew. No further charge.</li>`,
+    month: `<li>You are charged <b>US$12.99</b> now, then US$12.99 every month until you cancel.</li><li>Renews automatically. Cancel anytime in Me → Plans, one click.</li>`,
+    semester: `<li>You are charged <b>US$34.99 once</b> for 120 days of access.</li><li>This does not renew. No further charge.</li>`,
+    annual: `<li>You are charged <b>US$59.99</b> now, then US$59.99 every year until you cancel.</li><li>Renews automatically. We email you 7 days before renewal. Cancel anytime in Me → Plans.</li>`
+  };
+  const terms = TERMS[p.id] || TERMS.month;
   const { el: box, close } = modal(`<h3 class="font-bold mb-2">${p.name}</h3>
     <ul class="text-sm space-y-1 list-disc pl-5">${terms}
       <li>Payment is processed by Paddle, our Merchant of Record.</li><li>Full refund within 14 days of any payment.</li></ul>

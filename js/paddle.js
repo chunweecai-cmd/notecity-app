@@ -37,7 +37,10 @@ export async function config() {
 }
 
 const addDays = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
-const planOf = kind => (kind === 'semester' ? 'pass' : 'pro');
+// One-payment tiers are 'pass', renewing tiers are 'pro'. Days must match paddle-config.json "days".
+const DAYS = { starter: 7, month: 30, semester: 120, annual: 365 };
+const NAMES = { starter: 'First Week', month: 'Monthly', semester: 'Semester', annual: 'Annual' };
+const planOf = kind => (kind === 'month' || kind === 'annual' ? 'pro' : 'pass');
 
 export async function openCheckout(kind, email) {
   const c = await config();
@@ -62,11 +65,11 @@ export async function openCheckout(kind, email) {
 export function handleReturn() {
   const q = new URLSearchParams(location.search);
   if (!q.get('paid')) return false;
-  const kind = q.get('kind') === 'semester' ? 'semester' : 'month';
+  const kind = DAYS[q.get('kind')] ? q.get('kind') : 'month';
   const tx = q.get('transaction_id') || q.get('_ptxn') || '';
-  S.billing = { plan: planOf(kind), tx, until: addDays(kind === 'semester' ? 120 : 30), at: Date.now() };
+  S.billing = { plan: planOf(kind), tx, until: addDays(DAYS[kind]), at: Date.now() };
   save();
-  toast(`✨ ${planOf(kind) === 'pro' ? 'Pro' : 'Exam Season Pass'} unlocked`);
+  toast(`✨ ${NAMES[kind]} unlocked`);
   try { window.ncHit && window.ncHit('purchase'); window.adEvent && window.adEvent('purchase'); } catch {}
   return true;
 }
