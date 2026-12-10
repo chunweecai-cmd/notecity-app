@@ -164,14 +164,29 @@ function renderDemo(el) {
   if (autoOn) autoStep(el);
 }
 
+function stagesStrip() {
+  const sizes = [[38,30],[34,31],[30,32],[26,31],[23,29]];
+  const cols = ['#9aa7b8','#aebccb','#c2d0de','#d3e2f2','#e3efff'];
+  const names = ['Blob','Chubby','Plump','Trim','Sleek'];
+  return sizes.map(([w,h], i) => `<div class="flex flex-col items-center gap-0.5">
+    <div style="width:${w}px;height:${h}px;border-radius:${i<2?'46% 46% 40% 40%':'52% 52% 50% 50%'};background:${cols[i]}" class="flex items-center justify-center">
+      <span class="text-[9px]">••</span></div>
+    <span class="text-[8px] text-slate-400">${names[i]}</span></div>`).join('');
+}
+
 function guestHome(el) {
   const perks = [['⏱️', '60 seconds', 'to a quiz from your own material'], ['👾', 'Wrong answers', 'return as monsters, not red ink'], ['🎯', '12 minutes', 'a day, not a 3-hour cram']];
   el.innerHTML = `<div class="p-4 md:p-8 space-y-6">
     <section class="md:grid md:grid-cols-[1.02fr_.98fr] md:gap-10 md:items-center">
       <div class="text-center md:text-left pt-2">
-        <span class="nc-chip">Free while in beta · no sign-up · 20-second demo</span>
+        <span class="nc-chip">Free while in beta · no sign-up · first 2 quizzes free</span>
         <h1 class="text-[30px] md:text-[42px] leading-[1.05] font-black mt-3">Your mistakes become <span class="text-indigo-600">monsters.</span><br class="hidden md:block"> Monsters become memory.</h1>
         <p class="text-[15px] text-slate-600 mt-3 max-w-md mx-auto md:mx-0">The study app that knows <b>why</b> you got it wrong. Paste a lecture — get a quiz, and every mistake becomes a monster that explains your trap and checks you don't fall for it again.</p>
+        <div class="mt-4 max-w-md mx-auto md:mx-0 rounded-2xl border border-slate-200 bg-white px-3 py-2.5">
+          <div class="text-[10px] uppercase tracking-widest text-slate-400 mb-1.5">Adopt one · feed it your mistakes</div>
+          <div class="flex items-end justify-center gap-1.5">${stagesStrip()}</div>
+          <div class="text-[11px] text-slate-500 mt-1 text-center">Wrong answer = junk food. Correction = it slims down. Five stages, forever yours.</div>
+        </div>
         <form data-paste class="mt-4 max-w-md mx-auto md:mx-0 text-left">
           <textarea name="t" rows="3" maxlength="20000" class="w-full rounded-2xl border-2 border-slate-200 focus:border-indigo-400 bg-white p-3 text-[13px]" placeholder="Paste today's lecture notes here…"></textarea>
           <button class="mt-2 w-full rounded-xl bg-indigo-600 text-white font-bold py-3 text-sm">Turn it into a quiz →</button>

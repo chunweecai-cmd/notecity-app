@@ -17,7 +17,7 @@ export function viewPricing(el) {
   const row = (f, a, b) => `<tr class="border-b"><td class="py-1.5">${f}</td><td class="text-center">${a}</td><td class="text-center font-semibold">${b}</td></tr>`;
   el.innerHTML = `<div class="p-4 space-y-4"><a href="#/me" class="text-sm text-slate-500"><i class="fa fa-angle-left"></i> Me</a><h1 class="text-xl font-bold">Plans</h1>
     ${card(`<table class="w-full text-xs"><tr class="text-slate-500"><th class="text-left">Feature</th><th>Free</th><th>Pro</th></tr>
-      ${row('Misconception monsters — every mistake named', '✓', '✓')}${row('AI coach: why you fell for it + the rule that stops it*', '3 / day', 'Unlimited')}
+      ${row('Your first 2 quizzes', 'Free', 'Free')}${row('Misconception monsters — every mistake named', '✓', '✓')}${row('AI coach: why you fell for it + the rule that stops it*', '3 / day', 'Unlimited')}
       ${row('Repeat-trap alerts & exam countdown', '✓', '✓')}
       ${row('Lecture recordings', '2 / week', 'Unlimited')}${row('Photo scans', '10 / week', 'Unlimited')}${row('PDF / long text', '3 / week', 'Unlimited')}
       ${row('Smart character replies*', '3 / day', '50 / day')}${row('Quests, daily, boss, challenge links', '✓', '✓')}</table>
