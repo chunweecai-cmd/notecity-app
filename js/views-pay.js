@@ -6,9 +6,11 @@ import { allTerms } from './npc.js';
 import { openCheckout } from './paddle.js';
 
 const EUUK = () => ['EU', 'UK'].includes(S.profile?.region);
+// Three simple tiers. Low door, then the term price does the work.
 const PLANS = [
-  { id: 'month', name: 'Pro Monthly', price: 'US$9.99 / month', note: 'Renews monthly · cancel anytime' },
-  { id: 'semester', name: 'Exam Season Pass', price: 'US$29 / 4 months', note: 'One payment covers a whole term of exams · does not auto-renew' }
+  { id: 'starter', name: 'First Week', price: 'US$1.99 / 7 days', note: 'Everything unlocked for a week · one payment, no auto-renew' },
+  { id: 'semester', name: 'Semester', price: 'US$24.99 / 120 days', note: 'One payment covers a whole term · no auto-renew', best: true },
+  { id: 'annual', name: 'Annual', price: 'US$49.99 / year', note: 'Best value · renews yearly, cancel anytime', alt: 'Or US$8.99 / month' }
 ];
 
 export function viewPricing(el) {

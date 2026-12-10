@@ -1,6 +1,7 @@
 // Paddle Billing webhook: verify the signature, then record the entitlement in KV.
 // POST /api/paddle-webhook   secret: env.PADDLE_WEBHOOK_SECRET   store: env.STATS (prefix ent:)
 // The browser also unlocks locally on checkout.completed; this is the record that survives a device change.
+import config from '../../paddle-config.json';
 
 const MAX_BODY = 64 * 1024;
 
@@ -21,8 +22,11 @@ export async function onRequest({ request, env }) {
 
   try {
     if (type === 'transaction.completed') {
-      const plan = data.items?.[0]?.price?.billing_cycle ? 'pro' : 'pass';
-      const until = plan === 'pro' ? addDays(30) : addDays(120);
+      // Duration comes from which tier was bought, not from guesswork: 7 / 30 / 120 / 365 days.
+      const priceId = data.items?.[0]?.price?.id || '';
+      const kind = Object.entries(config.prices).find(([, v]) => v === priceId)?.[0] || (data.items?.[0]?.price?.billing_cycle ? 'month' : 'semester');
+      const plan = kind === 'month' || kind === 'annual' ? 'pro' : 'pass';
+      const until = addDays(config.days?.[kind] || 30);
       await put(env, email, { plan, until, tx: String(data.id || ''), status: 'active', at: Date.now() });
     } else if (type === 'subscription.created' || type === 'subscription.updated') {
       const active = ['active', 'trialing', 'past_due'].includes(data.status);

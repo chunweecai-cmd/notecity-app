@@ -3,7 +3,7 @@ import { S, save, isTeen, isLanding, ensureGuest } from './store.js';
 import { esc, modal, today } from './ui.js';
 import { level } from './game.js';
 import { viewHome, viewNotes } from './views-home.js';
-import { viewWorld, viewNote, viewLetter } from './views-city.js';
+import { viewWorld, viewNote, viewLetter, viewPet } from './views-city.js';
 import { viewAdd } from './views-add.js';
 import { viewPlayHub, viewQuiz, viewMonsters, viewDaily, viewBoss, viewChallenge } from './views-play.js';
 import { viewSwipe, viewImposter } from './views-games.js';
@@ -37,6 +37,7 @@ const ROUTES = [
   [/^\/swipe(?:\/(\w+))?$/, viewSwipe],
   [/^\/imposter(?:\/(\w+))?$/, viewImposter],
   [/^\/monsters$/, viewMonsters],
+  [/^\/pet$/, viewPet],
   [/^\/daily$/, viewDaily],
   [/^\/boss$/, viewBoss],
   [/^\/season$/, viewSeason],

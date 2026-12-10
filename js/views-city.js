@@ -7,6 +7,7 @@ import { level, levelFloor, dueMonsters, mastery, buildingLevel, BUILDINGS, seas
 import { objective } from './questions.js';
 import { encode, appUrl, shareText, shareCard } from './share.js';
 import { teenSafeName } from './play.js';
+import { pet, level as petLevel, label as petLabel, stats as petStats, bodyCss, setPetName, ageDays, protectedNow } from './pet.js';
 
 const COLORS = { rose: 'from-rose-100 to-rose-50', amber: 'from-amber-100 to-amber-50', sky: 'from-sky-100 to-sky-50', violet: 'from-violet-100 to-violet-50', emerald: 'from-emerald-100 to-emerald-50' };
 
@@ -31,6 +32,7 @@ export function viewWorld(el) {
       ${card(`<div class="text-2xl">Lv ${lv}</div>${bar(lvPct, 'bg-indigo-500', 'h-1.5')}<div class="text-[11px] text-slate-500 mt-1">${p.xp} XP</div>`, 'p-3')}
       ${card(`<div class="text-2xl">🪙 ${p.coins}</div><div class="text-[11px] text-slate-500">earned by playing</div>`, 'p-3')}
     </div>
+    ${petCard()}
     ${card(`<div class="font-semibold mb-2">Today</div>${tasks.map(t => `<a href="${t.href}" class="flex items-center gap-2 py-1.5 text-sm"><span class="w-6">${t.done ? '✅' : t.icon}</span><span class="${t.done ? 'line-through text-slate-400' : ''}">${t.label}</span><i class="fa fa-angle-right ml-auto text-slate-300"></i></a>`).join('')}`)}
     <a href="#/boss" class="block">${card(`<div class="flex justify-between text-sm mb-1"><b>🦹 Weekly ${scene().group} defense</b><span>${boss.hp}/${boss.max} HP</span></div>${bar(boss.hp / boss.max * 100, 'bg-rose-500')}<div class="text-[11px] text-slate-500 mt-1">your own weekly boss · your damage ${boss.mine}</div>`)}</a>
     <a href="#/season" class="block">${card(`<div class="flex justify-between text-sm mb-1"><b>🎟️ Season pass</b><span>Tier ${seasonTier()}/10</span></div>${bar((S.prog.season.xp % SEASON_STEP) / SEASON_STEP * 100, 'bg-violet-500')}<div class="text-[11px] text-slate-500 mt-1">Cosmetic rewards only · earned by playing, never sold as random packs</div>`)}</a>
@@ -38,6 +40,43 @@ export function viewWorld(el) {
     <div class="grid grid-cols-2 gap-3">${districtList().map(district).join('')}</div>
     ${S.prog.decor.length ? card(`<div class="text-xs text-slate-500 mb-1">Decorations</div><div class="text-3xl tracking-widest">${S.prog.decor.map(id => SHOP.find(s => s.id === id)?.icon || '').join(' ')}</div>`) : ''}
   </div>`;
+  wirePet(el);
+}
+
+// Adopted monster card: five stages, local-first, one name to start.
+function petCard() {
+  const p = pet();
+  const lv = petLevel();
+  const st = petStats();
+  const s = bodyCss(lv);
+  const guard = protectedNow() ? `<div class="text-[10px] text-emerald-600 mt-1">🛡️ 新手保护期 · 还有 ${7 - ageDays()} 天，最低不会掉到「微胖」</div>` : '';
+  if (!p.name) {
+    return card(`<div class="font-semibold mb-1">🥚 领养你的第一只怪物</div>
+      <p class="text-xs text-slate-500 mb-2">它靠你的错题长大。答错变胖，订正变瘦。名字起好后，它会一直跟着你。</p>
+      <div class="flex gap-2"><input data-pet-name maxlength="24" placeholder="给怪物起个名字" class="flex-1 border rounded-xl px-3 py-2 text-sm">
+      ${btn('领养', 'data-pet-adopt')}</div>`);
+  }
+  return card(`<div class="flex items-center gap-3">
+    <div class="flex items-end justify-center w-24 h-24 shrink-0">
+      <div style="width:${s.width}px;height:${s.height}px;border-radius:${s.borderRadius};background:${s.background}" class="transition-all duration-500 shadow-inner flex items-center justify-center text-2xl">${p.emoji}</div>
+    </div>
+    <div class="min-w-0">
+      <div class="font-semibold truncate">${esc(p.name)} <span class="text-xs text-slate-500">· ${petLabel(lv)}</span></div>
+      <div class="text-[11px] text-slate-500">近 7 天 ${st.total} 题 · 错误率 ${st.rate}%</div>
+      ${bar((lv + 1) / 5 * 100, 'bg-emerald-500', 'h-1.5 mt-1')}
+      ${guard}
+      <a href="#/pet" class="text-[11px] text-indigo-600">查看成长与排名 <i class="fa fa-angle-right"></i></a>
+    </div></div>`);
+}
+
+function wirePet(el) {
+  const b = el.querySelector('[data-pet-adopt]');
+  if (b) b.onclick = () => {
+    const i = el.querySelector('[data-pet-name]');
+    const n = String(i.value || '').trim();
+    if (!n) { toast('先起个名字'); return; }
+    setPetName(n); toast('🎉 欢迎新成员'); go('#/');
+  };
 }
 
 function district(d) {
@@ -113,4 +152,48 @@ export function viewLetter(el) {
   el.innerHTML = `<div class="p-4 space-y-4"><a href="#/world" class="text-sm text-slate-500"><i class="fa fa-angle-left"></i> World</a>
     <div class="bg-amber-50 border border-amber-200 rounded-2xl p-5 whitespace-pre-line text-sm leading-relaxed font-serif">${esc(weeklyLetter())}</div>
     <p class="text-[11px] text-slate-400">Written automatically from your study stats by an AI character. It is not advice from a real person.</p></div>`;
+}
+
+// Pet detail: five stages, weekly exam-bucket leaderboard (levels only leave this device), share card.
+export function viewPet(el) {
+  const p = pet(), lv = petLevel(), st = petStats();
+  const s = bodyCss(lv);
+  el.innerHTML = `<div class="p-4 space-y-4">
+    <a href="#/" class="text-sm text-slate-500"><i class="fa fa-angle-left"></i> 返回</a>
+    ${card(`<div class="text-center py-2">
+      <div class="text-[11px] text-slate-500 mb-1">${esc(p.name)}</div>
+      <div class="flex justify-center"><div style="width:${s.width * 1.6}px;height:${s.height * 1.6}px;border-radius:${s.borderRadius};background:${s.background}" class="transition-all duration-500 flex items-center justify-center text-5xl">${p.emoji}</div></div>
+      <div class="font-bold mt-2">等级 ${lv + 1}/5 · ${petLabel(lv)}</div>
+      <div class="text-xs text-slate-500">近 7 天 ${st.total} 题 · 错误率 ${st.rate}%</div>
+      ${bar((lv + 1) / 5 * 100, 'bg-emerald-500', 'h-2 mt-2')}
+    </div>`)}
+    ${card(`<div class="font-semibold text-sm mb-1">五个体型</div>
+      <div class="grid grid-cols-5 gap-1 text-center text-[10px] text-slate-500">
+      ${['肥胖', '轻度胖', '微胖', '正常', '苗条'].map((n, i) => `<div class="${i === lv ? 'text-indigo-600 font-bold' : ''}">${n}</div>`).join('')}
+      </div>
+      <p class="text-[11px] text-slate-400 mt-2">答错一次 +2 分体重，订正 +1，怪物的旧陷阱答对 +3。分数越高越苗条。</p>`)}
+    <div id="lb">${card(`<div class="text-xs text-slate-400">正在读取同考期排名…</div>`)}</div>
+    <div class="flex gap-2">
+      ${btn('生成分享卡', 'data-pet-share', 'flex-1 bg-indigo-600 text-white')}
+      <button data-pet-rename class="flex-1 border rounded-xl px-3 py-2 text-sm">改名</button>
+    </div>
+  </div>`;
+  el.querySelector('[data-pet-share]').onclick = async () => {
+    const { shareCard, appUrl } = await import('./share.js');
+    shareCard({ title: `${p.name} · ${petLabel(lv)}`, big: `Lv ${lv + 1}/5`, sub: `错误率 ${st.rate}% · ${st.total} 题`, lines: ['答错变胖，订正变瘦', '你的怪物养到几级了？'], url: appUrl('/'), emoji: p.emoji });
+  };
+  el.querySelector('[data-pet-rename]').onclick = () => {
+    const n = prompt('给怪物改名', p.name);
+    if (n && n.trim()) { setPetName(n.trim()); toast('已改名'); go('#/pet'); }
+  };
+  import('./pet.js').then(async m => {
+    const r = await m.league();
+    const box = el.querySelector('#lb');
+    if (!box) return;
+    if (!r?.ok) { box.innerHTML = card(`<div class="text-xs text-slate-400">排名暂不可用（离线或未联网）。你的进度全部保存在本机，不受影响。</div>`); return; }
+    box.innerHTML = card(`<div class="flex justify-between items-center mb-2"><span class="font-semibold text-sm">同考期排名 · ${esc(r.exam)}</span><span class="text-[11px] text-slate-500">${r.total} 人</span></div>
+      ${r.top.map(e => `<div class="flex justify-between text-sm py-0.5"><span>${e.rank}. ${esc(e.name)}</span><span class="text-slate-500">${['肥胖', '轻度胖', '微胖', '正常', '苗条'][e.level] || '—'}</span></div>`).join('') || '<div class="text-xs text-slate-400">还没有人上榜，你是第一个。</div>'}
+      ${r.me ? `<div class="text-[11px] text-indigo-600 mt-1">你排第 ${r.me.rank} 名</div>` : ''}
+      <p class="text-[10px] text-slate-400 mt-2">上榜只上传昵称和体型等级，笔记和题目永远留在本机。</p>`);
+  });
 }
