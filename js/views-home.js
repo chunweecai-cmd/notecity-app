@@ -4,6 +4,7 @@ import { S, isPro, quota, isGuest, isLanding, ensureGuest } from './store.js';
 import { esc, go, btn, card, bar, modal } from './ui.js';
 import { sceneOf } from './scenes.js';
 import { mastery, buildingLevel, BUILDINGS, dueMonsters, bossState, level } from './game.js';
+import { petCard, wirePet } from './views-city.js';
 
 export const CAPTURES = [
   ['rec', 'fa-microphone', 'Record a class', 'Talk in, notes out'],
@@ -342,6 +343,7 @@ export function viewHome(el) {
       <a href="#/daily" class="shrink-0 text-[11px] font-semibold text-indigo-600">🧩 Daily</a>
     </div>
     ${today}
+    ${petCard()}
     ${examCard()}
     <div>${capRow()}</div>
     ${isGuest() ? `<a href="#/onboard" class="flex items-center gap-3 bg-slate-900 text-white rounded-2xl p-3"><span class="text-2xl">✨</span><span class="flex-1 text-sm"><b>Keep your progress</b><span class="block text-xs text-white/70">20-second setup unlocks AI boost, streaks and your city</span></span><i class="fa fa-angle-right"></i></a>` : ''}
@@ -359,6 +361,7 @@ export function viewHome(el) {
   </div>`;
   bindCaps(el);
   bindExam(el);
+  wirePet(el);
 }
 
 const SOURCE = { rec: '🎙 recording', photo: '📷 photo', doc: '📄 document', link: '🔗 captions' };

@@ -172,7 +172,16 @@ function keepDraft(el, render) {
 
 async function generate(el) {
   if (stopRec) { stopRec(); stopRec = null; }
-  if (!el.querySelector('#own')?.checked) return toast('Tick the line above first — it keeps NoteCity on the right side of copyright.');
+  const own = el.querySelector('#own');
+  if (own && !own.checked) {
+    const lab = own.closest('label');
+    lab.classList.add('ring-2', 'ring-rose-400', 'rounded-lg', 'p-1', 'bg-rose-50', 'text-rose-700');
+    lab.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    own.focus();
+    toast('Tick the box above first — confirm this is material you can study from.', 3500);
+    own.onchange = () => { if (own.checked) { lab.classList.remove('ring-2', 'ring-rose-400', 'bg-rose-50', 'text-rose-700'); generate(el); } };
+    return;
+  }
   const b = el.querySelector('#gen');
   b.disabled = true; b.innerHTML = '<i class="fa fa-spinner fa-spin mr-1"></i> Building…';
   try {

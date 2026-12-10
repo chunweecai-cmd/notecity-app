@@ -44,17 +44,17 @@ export function viewWorld(el) {
 }
 
 // Adopted monster card: five stages, local-first, one name to start.
-function petCard() {
+export function petCard() {
   const p = pet();
   const lv = petLevel();
   const st = petStats();
   const s = bodyCss(lv);
-  const guard = protectedNow() ? `<div class="text-[10px] text-emerald-600 mt-1">🛡️ 新手保护期 · 还有 ${7 - ageDays()} 天，最低不会掉到「微胖」</div>` : '';
+  const guard = protectedNow() ? `<div class="text-[10px] text-emerald-600 mt-1">🛡️ Newbie shield · ${7 - ageDays()} day(s) left — it can't get worse than Plump</div>` : '';
   if (!p.name) {
-    return card(`<div class="font-semibold mb-1">🥚 领养你的第一只怪物</div>
-      <p class="text-xs text-slate-500 mb-2">它靠你的错题长大。答错变胖，订正变瘦。名字起好后，它会一直跟着你。</p>
-      <div class="flex gap-2"><input data-pet-name maxlength="24" placeholder="给怪物起个名字" class="flex-1 border rounded-xl px-3 py-2 text-sm">
-      ${btn('领养', 'data-pet-adopt')}</div>`);
+    return card(`<div class="font-semibold mb-1">🥚 Adopt your first monster</div>
+      <p class="text-xs text-slate-500 mb-2">It grows on your mistakes. Wrong answers fatten it, corrections slim it down. Name it and it stays with you.</p>
+      <div class="flex gap-2"><input data-pet-name maxlength="24" placeholder="Name your monster" class="flex-1 border rounded-xl px-3 py-2 text-sm">
+      ${btn('Adopt', 'data-pet-adopt')}</div>`);
   }
   return card(`<div class="flex items-center gap-3">
     <div class="flex items-end justify-center w-24 h-24 shrink-0">
@@ -62,21 +62,21 @@ function petCard() {
     </div>
     <div class="min-w-0">
       <div class="font-semibold truncate">${esc(p.name)} <span class="text-xs text-slate-500">· ${petLabel(lv)}</span></div>
-      <div class="text-[11px] text-slate-500">近 7 天 ${st.total} 题 · 错误率 ${st.rate}%</div>
-      <div class="text-[11px] text-indigo-600 mt-0.5">${st.total ? (st.rate > 25 ? '它有点胖了 — feed it 3 correct answers' : '它正瘦下来 — feed it today to keep going') : '还没喂过 — feed it your first quiz'}</div>
+      <div class="text-[11px] text-slate-500">Last 7 days: ${st.total} answers · ${st.rate}% wrong</div>
+      <div class="text-[11px] text-indigo-600 mt-0.5">${st.total ? (st.rate > 25 ? 'A bit chubby — feed it 3 correct answers' : 'Slimming down — feed it today to keep going') : 'Hungry — feed it your first quiz'}</div>
       ${bar((lv + 1) / 5 * 100, 'bg-emerald-500', 'h-1.5 mt-1')}
       ${guard}
-      <a href="#/pet" class="text-[11px] text-indigo-600">查看成长与排名 <i class="fa fa-angle-right"></i></a>
+      <a href="#/pet" class="text-[11px] text-indigo-600">Growth &amp; ranking <i class="fa fa-angle-right"></i></a>
     </div></div>`);
 }
 
-function wirePet(el) {
+export function wirePet(el) {
   const b = el.querySelector('[data-pet-adopt]');
   if (b) b.onclick = () => {
     const i = el.querySelector('[data-pet-name]');
     const n = String(i.value || '').trim();
-    if (!n) { toast('先起个名字'); return; }
-    setPetName(n); toast('🎉 欢迎新成员'); go('#/');
+    if (!n) { toast('Give it a name first'); return; }
+    setPetName(n); toast('🎉 Welcome to the family'); location.hash === '#/' || location.hash === '' ? (window.dispatchEvent(new HashChangeEvent('hashchange'))) : go('#/');
   };
 }
 
@@ -160,60 +160,60 @@ export function viewPet(el) {
   const p = pet(), lv = petLevel(), st = petStats();
   const s = bodyCss(lv);
   el.innerHTML = `<div class="p-4 space-y-4">
-    <a href="#/" class="text-sm text-slate-500"><i class="fa fa-angle-left"></i> 返回</a>
+    <a href="#/" class="text-sm text-slate-500"><i class="fa fa-angle-left"></i> Back</a>
     ${card(`<div class="text-center py-2">
       <div class="text-[11px] text-slate-500 mb-1">${esc(p.name)}</div>
       <div class="flex justify-center"><div style="width:${s.width * 1.6}px;height:${s.height * 1.6}px;border-radius:${s.borderRadius};background:${s.background}" class="transition-all duration-500 flex items-center justify-center text-5xl">${p.emoji}</div></div>
-      <div class="font-bold mt-2">等级 ${lv + 1}/5 · ${petLabel(lv)}</div>
-      <div class="text-xs text-slate-500">近 7 天 ${st.total} 题 · 错误率 ${st.rate}%</div>
+      <div class="font-bold mt-2">Stage ${lv + 1}/5 · ${petLabel(lv)}</div>
+      <div class="text-xs text-slate-500">Last 7 days: ${st.total} answers · ${st.rate}% wrong</div>
       ${bar((lv + 1) / 5 * 100, 'bg-emerald-500', 'h-2 mt-2')}
     </div>`)}
-    ${card(`<div class="font-semibold text-sm mb-1">五个体型</div>
+    ${card(`<div class="font-semibold text-sm mb-1">Five body stages</div>
       <div class="grid grid-cols-5 gap-1 text-center text-[10px] text-slate-500">
-      ${['肥胖', '轻度胖', '微胖', '正常', '苗条'].map((n, i) => `<div class="${i === lv ? 'text-indigo-600 font-bold' : ''}">${n}</div>`).join('')}
+      ${['Blob', 'Chubby', 'Plump', 'Trim', 'Sleek'].map((n, i) => `<div class="${i === lv ? 'text-indigo-600 font-bold' : ''}">${n}</div>`).join('')}
       </div>
-      <p class="text-[11px] text-slate-400 mt-2">答错一次 +2 分体重，订正 +1，怪物的旧陷阱答对 +3。分数越高越苗条。</p>`)}
+      <p class="text-[11px] text-slate-400 mt-2">Wrong answer = junk food. Correct answer slims it, beating an old trap slims it most — and beating the same trap twice slims it for good.</p>`)}
     ${(() => {
       const names = {};
       (S.monsters || []).forEach(m => { if (m.mis?.name) names[m.mis.name] = (names[m.mis.name] || 0) + 1; });
       const top = Object.entries(names).sort((a, b) => b[1] - a[1]).slice(0, 3);
       if (!top.length) return '';
-      return card(`<div class="font-semibold text-sm mb-1">本周你最常掉进的陷阱</div>
-        ${top.map(([n, c]) => `<div class="flex justify-between text-sm py-0.5"><span>${esc(n)}</span><span class="text-slate-500">${c} 次</span></div>`).join('')}
-        <p class="text-[10px] text-slate-400 mt-1">这是通用 AI 给不了的东西：它只会说你错了，我们说得出你错在哪一类。</p>`);
+      return card(`<div class="font-semibold text-sm mb-1">Traps you fell for most this week</div>
+        ${top.map(([n, c]) => `<div class="flex justify-between text-sm py-0.5"><span>${esc(n)}</span><span class="text-slate-500">${c}×</span></div>`).join('')}
+        <p class="text-[10px] text-slate-400 mt-1">A chatbot tells you that you were wrong. This tells you which kind of wrong.</p>`);
     })()}
-    <div id="lb">${card(`<div class="text-xs text-slate-400">正在读取同考期排名…</div>`)}</div>
+    <div id="lb">${card(`<div class="text-xs text-slate-400">Loading the leaderboard…</div>`)}</div>
     <div class="flex gap-2">
       <button data-pet-chal class="flex-1 rounded-xl bg-emerald-600 text-white font-semibold px-3 py-2 text-sm">Challenge a friend</button>
-      ${btn('生成分享卡', 'data-pet-share', 'flex-1 bg-indigo-600 text-white')}
-      <button data-pet-rename class="flex-1 border rounded-xl px-3 py-2 text-sm">改名</button>
+      ${btn('Share card', 'data-pet-share', 'flex-1 bg-indigo-600 text-white')}
+      <button data-pet-rename class="flex-1 border rounded-xl px-3 py-2 text-sm">Rename</button>
     </div>
   </div>`;
   el.querySelector('[data-pet-chal]').onclick = async () => {
     const { encode, appUrl, shareText } = await import('./share.js');
     const mon = (S.monsters || []).find(m => m.mis) || (S.monsters || [])[0];
     const hard = S.notes.flatMap(n => n.questions || []).find(q => mon && q.id === mon.qid);
-    if (!hard) { toast('先做几道题，才有陷阱可以挑战'); return; }
+    if (!hard) { toast('Answer a few questions first — then you\'ll have a trap to share'); return; }
     const payload = await encode({ t: hard.term, by: teenSafeName(), qs: [{ ty: hard.type, p: hard.prompt, o: hard.options, a: hard.answer, s: hard.source, te: hard.term }],
       trap: mon?.mis ? { name: mon.mis.name, emoji: mon.emoji, picked: mon.mis.picked, rule: mon.mis.rule } : null });
     shareText('I fell for this trap. Can you beat it?', appUrl('/c/' + payload));
   };
   el.querySelector('[data-pet-share]').onclick = async () => {
     const { shareCard, appUrl } = await import('./share.js');
-    shareCard({ title: `${p.name} · ${petLabel(lv)}`, big: `Lv ${lv + 1}/5`, sub: `错误率 ${st.rate}% · ${st.total} 题`, lines: ['答错变胖，订正变瘦', '你的怪物养到几级了？'], url: appUrl('/'), emoji: p.emoji });
+    shareCard({ title: `${p.name} · ${petLabel(lv)}`, big: `Lv ${lv + 1}/5`, sub: `${st.rate}% wrong · ${st.total} answers`, lines: ['Wrong answers fatten it. Corrections slim it.', 'How slim is your monster?'], url: appUrl('/'), emoji: p.emoji });
   };
   el.querySelector('[data-pet-rename]').onclick = () => {
-    const n = prompt('给怪物改名', p.name);
-    if (n && n.trim()) { setPetName(n.trim()); toast('已改名'); go('#/pet'); }
+    const n = prompt('Rename your monster', p.name);
+    if (n && n.trim()) { setPetName(n.trim()); toast('Renamed'); go('#/pet'); }
   };
   import('./pet.js').then(async m => {
     const r = await m.league();
     const box = el.querySelector('#lb');
     if (!box) return;
-    if (!r?.ok) { box.innerHTML = card(`<div class="text-xs text-slate-400">排名暂不可用（离线或未联网）。你的进度全部保存在本机，不受影响。</div>`); return; }
-    box.innerHTML = card(`<div class="flex justify-between items-center mb-2"><span class="font-semibold text-sm">同考期排名 · ${esc(r.exam)}</span><span class="text-[11px] text-slate-500">${r.total} 人</span></div>
-      ${r.top.map(e => `<div class="flex justify-between text-sm py-0.5"><span>${e.rank}. ${esc(e.name)}</span><span class="text-slate-500">${['肥胖', '轻度胖', '微胖', '正常', '苗条'][e.level] || '—'}</span></div>`).join('') || '<div class="text-xs text-slate-400">还没有人上榜，你是第一个。</div>'}
-      ${r.me ? `<div class="text-[11px] text-indigo-600 mt-1">你排第 ${r.me.rank} 名</div>` : ''}
-      <p class="text-[10px] text-slate-400 mt-2">上榜只上传昵称和体型等级，笔记和题目永远留在本机。</p>`);
+    if (!r?.ok) { box.innerHTML = card(`<div class="text-xs text-slate-400">Leaderboard unavailable offline. Your progress is saved on this device.</div>`); return; }
+    box.innerHTML = card(`<div class="flex justify-between items-center mb-2"><span class="font-semibold text-sm">Leaderboard · ${esc(r.exam)}</span><span class="text-[11px] text-slate-500">${r.total} players</span></div>
+      ${r.top.map(e => `<div class="flex justify-between text-sm py-0.5"><span>${e.rank}. ${esc(e.name)}</span><span class="text-slate-500">${['Blob', 'Chubby', 'Plump', 'Trim', 'Sleek'][e.level] || '—'}</span></div>`).join('') || '<div class="text-xs text-slate-400">Nobody here yet — you’re first.</div>'}
+      ${r.me ? `<div class="text-[11px] text-indigo-600 mt-1">You're #${r.me.rank}</div>` : ''}
+      <p class="text-[10px] text-slate-400 mt-2">Only your monster's name and stage are shared. Notes and questions never leave this device.</p>`);
   });
 }

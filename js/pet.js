@@ -4,7 +4,7 @@
 import { S, save, isTeen } from './store.js';
 import { today } from './ui.js';
 
-export const LEVELS = ['肥胖', '轻度胖', '微胖', '正常', '苗条'];
+export const LEVELS = ['Blob', 'Chubby', 'Plump', 'Trim', 'Sleek'];
 export const EN = ['Blob', 'Chubby', 'Plump', 'Trim', 'Sleek'];
 export const BABY_DAYS = 7;          // 新手保护期：7 天内不会掉到"微胖"以下
 export const FLOOR = 2;              // 保护期内的最低级别
