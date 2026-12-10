@@ -250,7 +250,17 @@ function guestHome(el) {
   if (pf) pf.onsubmit = e => {
     e.preventDefault();
     const t = pf.t.value.trim();
-    if (t.split(/\s+/).length < 20) { pf.t.focus(); pf.t.placeholder = 'Paste at least a paragraph (20+ words)…'; return; }
+    // 中文没有空格：按 CJK 字符计数，避免整段被算成 1 个词。
+    const words = (t.match(/[一-鿿]/g) || []).length + t.replace(/[一-鿿]/g, ' ').split(/\s+/).filter(Boolean).length;
+    if (words < 20) {
+      pf.t.focus();
+      pf.t.classList.add('border-rose-400');
+      const hint = pf.querySelector('[data-hint]') || Object.assign(document.createElement('p'), { dataset: { hint: '1' }, className: 'text-[11px] text-rose-500 mt-1' });
+      hint.textContent = words < 3 ? 'Paste a little more — a full paragraph works best.' : `Need a bit more text: ${words}/20 words.`;
+      if (!hint.parentElement) pf.appendChild(hint);
+      setTimeout(() => pf.t.classList.remove('border-rose-400'), 1600);
+      return;
+    }
     try { sessionStorage.setItem('nc_draft', t.slice(0, 20000)); } catch {}
     startCapture('doc');
   };
