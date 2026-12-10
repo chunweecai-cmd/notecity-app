@@ -6,11 +6,12 @@ import { allTerms } from './npc.js';
 import { openCheckout } from './paddle.js';
 
 const EUUK = () => ['EU', 'UK'].includes(S.profile?.region);
-// Three simple tiers. Low door, then the term price does the work.
+// Four tiers: cheap door, then monthly / term / year. Prices raised per 2026-12-10 review.
 const PLANS = [
   { id: 'starter', name: 'First Week', price: 'US$1.99 / 7 days', note: 'Everything unlocked for a week · one payment, no auto-renew' },
-  { id: 'semester', name: 'Semester', price: 'US$24.99 / 120 days', note: 'One payment covers a whole term · no auto-renew', best: true },
-  { id: 'annual', name: 'Annual', price: 'US$49.99 / year', note: 'Best value · renews yearly, cancel anytime', alt: 'Or US$8.99 / month' }
+  { id: 'month', name: 'Monthly', price: 'US$12.99 / month', note: 'Renews monthly · cancel anytime' },
+  { id: 'semester', name: 'Semester', price: 'US$34.99 / 120 days', note: 'One payment covers a whole term · no auto-renew', best: true },
+  { id: 'annual', name: 'Annual', price: 'US$59.99 / year', note: 'Best value · renews yearly, cancel anytime' }
 ];
 
 export function viewPricing(el) {
