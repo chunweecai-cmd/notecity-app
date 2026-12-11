@@ -1,6 +1,8 @@
 // Capture-first home: material in -> key ideas + questions -> play. Works without an account.
 import { examCard, bindExam } from './exam.js';
 import { S, isPro, quota, isGuest, isLanding, ensureGuest } from './store.js';
+import { SUBJECTS, subjectById } from './subjects.js';
+import { makeNote } from './ingest.js';
 import { esc, go, btn, card, bar, modal } from './ui.js';
 import { sceneOf } from './scenes.js';
 import { mastery, buildingLevel, BUILDINGS, dueMonsters, bossState, level } from './game.js';
@@ -153,7 +155,9 @@ function demoHtml() {
       <div class="text-[11px] mt-2"><span class="nc-chip">back tomorrow</span> <span class="nc-chip">then 3 · 7 · 14 days</span></div>
     </div>
     <p class="text-[12px] text-slate-600 mt-3 leading-snug">That's NoteCity: <b>every mistake gets a name, a reason and a rule</b> — and it comes back to check you don't fall for it again.</p>
-    <button data-demo="own" class="mt-3 w-full rounded-xl bg-slate-900 text-white font-bold py-3 text-sm active:scale-95 transition">Build mine from my notes →</button>
+    <div class="mt-3 text-[11px] font-semibold text-slate-500">Get your own monster — pick a class (one tap, no notes needed):</div>
+    <div class="mt-1.5 grid grid-cols-2 gap-2">${SUBJECTS.map(x => `<button data-subj="${x.id}" class="rounded-xl border-2 border-slate-900 bg-white font-bold py-2.5 text-sm active:scale-95 transition">${x.icon} ${x.label}</button>`).join('')}</div>
+    <button data-demo="own" class="mt-2 w-full rounded-xl bg-slate-900 text-white font-bold py-3 text-sm active:scale-95 transition">Or use my own notes →</button>
     <button data-demo="again" class="mt-2 w-full text-[11px] text-slate-500 underline">Replay the demo</button>`, 'Demo complete');
 }
 
@@ -174,6 +178,7 @@ function renderDemo(el) {
   box.innerHTML = demoHtml();
   box.onpointerdown = stopAuto;
   box.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { demoPick = +b.dataset.pick; setDemo(el, 3); });
+  box.querySelectorAll('[data-subj]').forEach(b => b.onclick = () => startSubject(b));
   box.querySelectorAll('[data-demo]').forEach(b => b.onclick = () => {
     const a = b.dataset.demo;
     if (a === 'own') return startCapture('sample');
@@ -181,6 +186,23 @@ function renderDemo(el) {
     setDemo(el, a === 'extract' ? 1 : 2);
   });
   if (autoOn) autoStep(el);
+}
+
+// One tap from the demo to a real note of their own, then straight into the first room of the run.
+async function startSubject(b) {
+  const sub = subjectById(b.dataset.subj);
+  if (!sub) return;
+  try { window.ncHit && window.ncHit('subj_pick'); } catch {}
+  if (!ensureGuest()) return go('#/onboard');
+  b.disabled = true; b.textContent = 'Building…';
+  try {
+    const { note } = await makeNote({ title: sub.title, text: sub.text, source: 'sample' });
+    try { window.ncHit && window.ncHit('gen_ok'); } catch {}
+    go(`#/quiz/dungeon/${note.id}`);
+  } catch (e) {
+    b.disabled = false; b.textContent = `${sub.icon} ${sub.label}`;
+    go('#/add?t=sample');
+  }
 }
 
 function stagesStrip() {
