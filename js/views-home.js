@@ -261,7 +261,8 @@ function guestHome(el) {
 
     <p class="text-center text-[11px] text-slate-400 pb-4">Notes stay in your browser · Ages 13+ · Built for AP, IB and university courses · <a href="terms.html" target="_blank" class="underline">Terms</a> · <a href="privacy.html" target="_blank" class="underline">Privacy</a></p>
   </div>`;
-  demoPick = null; demoStep = 0;
+  // Re-entry lands straight on the first question: one click is all a visitor has to give.
+  demoPick = null; demoStep = 2;
   autoOn = false; autoStarted = false; clearTimeout(autoTimer);
   renderDemo(el);
   bindCaps(el);
