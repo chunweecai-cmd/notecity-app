@@ -33,10 +33,9 @@ export function viewAdd(el) {
       <div class="flex justify-between text-[11px] text-slate-400 mt-1"><span id="count">0 / ${MAX_CHARS}</span>
         <span>Engine: ${aiReady() ? (isProxy() ? 'AI boost' : 'AI boost (your own key)') : 'free on-device rules'}</span></div>
     </div>
-    <label class="flex gap-2 items-start text-xs text-slate-500"><input type="checkbox" id="own" class="mt-0.5">
-      <span>This is material I'm allowed to study from — my own notes, a class I attended, or something I have permission to use. Not a paid course I'd be copying for others.</span></label>
     <div class="flex gap-2 flex-wrap">${btn('<i class="fa fa-magic mr-1"></i> Build my quest', 'id="gen"')}
       ${btn('Try a sample', 'id="sample"', 'bg-white border text-slate-700')}</div>
+    <p id="own" class="text-xs text-slate-500">By tapping Build, you confirm this is material you're allowed to study from — your own notes, a class you attended, or something you have permission to use. Not a paid course you'd be copying for others.</p>
     <p class="text-[11px] text-slate-400">Notes stay in this browser. Only upload material you have the right to use — not someone else's paid course content. Record ${esc(who)} only with the permission of everyone speaking.</p>
   </div>`;
   const ta = el.querySelector('#text');
@@ -57,7 +56,7 @@ export function viewAdd(el) {
   if (no) no.onclick = () => { sessionStorage.setItem('nc_ai_offer', 'no'); el.querySelector('#aiOffer').remove(); };
   pane(el.querySelector('#pane'), ta, count);
   // Sample is our own text, so the copyright tick is pre-checked: one tap from the home page to a ready quest.
-  if (q.get('t') === 'sample') { el.querySelector('#sample').click(); el.querySelector('#own').checked = true; }
+  if (q.get('t') === 'sample') el.querySelector('#sample').click();
 }
 
 function quotaLine(kind) {
@@ -172,16 +171,7 @@ function keepDraft(el, render) {
 
 async function generate(el) {
   if (stopRec) { stopRec(); stopRec = null; }
-  const own = el.querySelector('#own');
-  if (own && !own.checked) {
-    const lab = own.closest('label');
-    lab.classList.add('ring-2', 'ring-rose-400', 'rounded-lg', 'p-1', 'bg-rose-50', 'text-rose-700');
-    lab.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    own.focus();
-    toast('Tick the box above first — confirm this is material you can study from.', 3500);
-    own.onchange = () => { if (own.checked) { lab.classList.remove('ring-2', 'ring-rose-400', 'bg-rose-50', 'text-rose-700'); generate(el); } };
-    return;
-  }
+  try { window.ncHit && window.ncHit('build_click'); } catch {}
   const b = el.querySelector('#gen');
   b.disabled = true; b.innerHTML = '<i class="fa fa-spinner fa-spin mr-1"></i> Building…';
   try {
