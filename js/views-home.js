@@ -66,10 +66,17 @@ let autoOn = false, autoTimer = null, autoStarted = false;
 const AUTO_DELAY = [1800, 1700, 2400, 0];
 const stopAuto = () => { autoOn = false; clearTimeout(autoTimer); };
 
+// What the visitor was promised decides the first words they read (set from ?ref= in index.html).
+const REF = (() => { try { return sessionStorage.getItem('nc_ref') || ''; } catch { return ''; } })();
+const HERO = {
+  ytads: { h1: 'Answer one question. <span class="text-indigo-600">Feed your monster.</span>', sub: 'The one from the video: every wrong answer makes it fatter — every fix slims it down.', q: 'Pick an answer — see if your monster gets fatter.' },
+  gads: { h1: 'Turn your notes into a <span class="text-indigo-600">quiz.</span>', sub: 'Paste a lecture, get questions in seconds — and every mistake comes back until you stop making it.', q: 'Try one question first — no sign-up.' }
+}[REF] || null;
+
 const MONSTER_LINE = [
   'This is where a lecture becomes a game.',
   'Key points first — from your material, not a generic deck.',
-  'One question. Getting it wrong is the point.',
+  (HERO && HERO.q) || 'One question. Getting it wrong is the point.',
   'Meet your monster. It comes back tomorrow.'
 ];
 
@@ -198,8 +205,8 @@ function guestHome(el) {
           <div class="text-left"><div class="text-[11px] uppercase tracking-widest text-slate-400">your monster</div>
           <div class="text-[13px] font-semibold text-rose-600">it just ate a wrong answer</div></div>
         </div>
-        <h1 class="text-[30px] md:text-[42px] leading-[1.05] font-black mt-3">Your mistakes become <span class="text-indigo-600">monsters.</span><br class="hidden md:block"> Monsters become memory.</h1>
-        <p class="text-[13px] text-slate-500 mt-2">Paste a lecture → get a quiz → every mistake becomes a monster you feed and slim down.</p>
+        <h1 class="text-[30px] md:text-[42px] leading-[1.05] font-black mt-3">${HERO ? HERO.h1 : 'Your mistakes become <span class="text-indigo-600">monsters.</span><br class="hidden md:block"> Monsters become memory.'}</h1>
+        <p class="text-[13px] text-slate-500 mt-2">${HERO ? HERO.sub : 'Paste a lecture → get a quiz → every mistake becomes a monster you feed and slim down.'}</p>
         <p class="text-[15px] text-slate-600 mt-3 max-w-md mx-auto md:mx-0">The study app that knows <b>why</b> you got it wrong. Paste a lecture — get a quiz, and every mistake becomes a monster that explains your trap and checks you don't fall for it again.</p>
         <div class="mt-4 max-w-md mx-auto md:mx-0 rounded-2xl border border-slate-200 bg-white px-3 py-2.5">
           <div class="text-[10px] uppercase tracking-widest text-slate-400 mb-1.5">Adopt one · feed it your mistakes</div>
