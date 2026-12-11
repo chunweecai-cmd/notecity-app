@@ -61,7 +61,7 @@ const DEMO_MIS = {
   2: { emoji: '🖍️', name: 'The Highlighter Ghost', taunt: 'Color it in. That counts as studying, right?', why: 'Highlighting marks what matters, but your brain never has to pull it back out.', rule: 'Close the notes and answer from memory first.' },
   3: { emoji: '📺', name: 'The Passive Watcher', taunt: 'Just one more summary video…', why: 'A summary is still input. The test asks you for output.', rule: 'Quiz yourself before you review again.' }
 };
-let demoStep = 0, demoPick = null;
+let demoStep = 2, demoPick = null;   // 首屏直接给题：进来就在第 1 题，不用先看讲义
 let autoOn = false, autoTimer = null, autoStarted = false;
 const AUTO_DELAY = [1800, 1700, 2400, 0];
 const stopAuto = () => { autoOn = false; clearTimeout(autoTimer); };
