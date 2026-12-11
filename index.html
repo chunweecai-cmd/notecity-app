@@ -99,7 +99,11 @@
       if (location.protocol === 'file:') return;
       var c = (new URLSearchParams(location.search).get('ref') || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 20);
       try { if (c) sessionStorage.setItem('nc_ref', c); else c = sessionStorage.getItem('nc_ref') || ''; } catch (e) {}
+      // Funnel steps get a device suffix (_m phone / _d desktop) so we can see where each audience drops.
+      var DEV = (matchMedia('(max-width: 767px)').matches ? '_m' : '_d');
+      var STEP = { q_seen: 1, q_pick: 1, subj_pick: 1, build_click: 1, gen_ok: 1 };
       window.ncHit = function (t) {
+        if (STEP[t]) t = t + DEV;
         try { fetch('/api/hit', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: t, r: document.referrer, c: c }) }).catch(function () {}); } catch (e) {}
       };
       // Day-2 return: if the last visit was yesterday, count one return per day. localStorage only.

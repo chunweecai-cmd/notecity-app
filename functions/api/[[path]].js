@@ -123,7 +123,10 @@ function cleanMessages(msgs) {
 // POST /api/hit {t:'view'|'note'|'quiz'|'demo'|'demo_done'|'capture'|'return'}   GET /api/stats?token=…
 // demo = demo opened past step 1; demo_done = landed on the monster reveal; return = came back a day later.
 // exam_set = set an exam countdown; dare / card = shared a misconception challenge or monster card.
-const KINDS = ['view', 'note', 'quiz', 'demo', 'demo_done', 'capture', 'return', 'exam_set', 'dare', 'card', 'purchase', 'ui_error'];
+// Funnel steps, split by device (_m phone / _d desktop): saw the first question → picked an answer →
+// tapped a starter subject → tapped Build → note generated. Added 2026-12-11 to find where people drop.
+const STEPS = ['q_seen', 'q_pick', 'subj_pick', 'build_click', 'gen_ok'].flatMap(k => [`${k}_m`, `${k}_d`]);
+const KINDS = ['view', 'note', 'quiz', 'demo', 'demo_done', 'capture', 'return', 'exam_set', 'dare', 'card', 'purchase', 'ui_error', ...STEPS];
 // Launch channels from ?ref= links. Anything else is ignored; 'e2e' marks our own regression runs, which are not counted.
 const CHANNELS = ['hn', 'ph', 'sideproject', 'reddit', 'redditads', 'tiktok', 'youtube', 'instagram', 'x', 'taaft', 'futurepedia', 'toolify', 'betalist', 'discord', 'github', 'ytads', 'gads', 'gsads', 'ytseo'];
 const SOURCES = ['reddit', 'google', 'search', 'social', 'other', 'internal', 'direct'];

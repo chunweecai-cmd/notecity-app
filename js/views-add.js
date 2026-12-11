@@ -176,6 +176,7 @@ async function generate(el) {
   b.disabled = true; b.innerHTML = '<i class="fa fa-spinner fa-spin mr-1"></i> Building…';
   try {
     const { note, reused, aiFailed } = await makeNote({ title: el.querySelector('#title').value, text: el.querySelector('#text').value, source: tab });
+    try { window.ncHit && window.ncHit('gen_ok'); } catch {}
     if (reused) toast('You already have this note — opening it (no credit used)');
     else { logEvent(`added a note "${note.title}"`); toast(`🏗️ New building in your city: ${note.title}`); }
     if (aiFailed) setTimeout(() => toast('AI boost is unavailable right now — built with on-device rules instead', 4000), 900);

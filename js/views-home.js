@@ -177,7 +177,12 @@ function renderDemo(el) {
   if (!box) return;
   box.innerHTML = demoHtml();
   box.onpointerdown = stopAuto;
-  box.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { demoPick = +b.dataset.pick; setDemo(el, 3); });
+  // Funnel: the question was on screen / an answer was picked. Once per page load each.
+  if (box.querySelector('[data-pick]') && !window.__ncSeen) { window.__ncSeen = 1; try { window.ncHit && window.ncHit('q_seen'); } catch {} }
+  box.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => {
+    if (!window.__ncPick) { window.__ncPick = 1; try { window.ncHit && window.ncHit('q_pick'); } catch {} }
+    demoPick = +b.dataset.pick; setDemo(el, 3);
+  });
   box.querySelectorAll('[data-subj]').forEach(b => b.onclick = () => startSubject(b));
   box.querySelectorAll('[data-demo]').forEach(b => b.onclick = () => {
     const a = b.dataset.demo;
