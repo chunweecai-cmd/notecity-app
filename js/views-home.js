@@ -341,6 +341,12 @@ export function viewHome(el) {
   }
 
   el.innerHTML = `<div class="p-4 space-y-4">
+    <div class="flex items-end gap-2" aria-hidden="true">
+      <div class="nc-hero-mon">👾</div>
+      <div class="pb-1"><div class="text-[10px] uppercase tracking-widest text-slate-400">your monster</div>
+      <div class="text-[12px] font-semibold text-rose-600">it just ate a wrong answer</div>
+      <div class="flex items-end gap-1 mt-1">${stagesStrip()}</div></div>
+    </div>
     <div class="flex items-end justify-between">
       <div><div class="text-[11px] uppercase tracking-[0.16em] text-slate-400">${isGuest() ? 'Guest · saved in this browser' : esc(sc.label)}</div>
         <h1 class="text-2xl font-black mt-0.5">${latest ? `Welcome back${isGuest() ? '' : ', ' + esc(S.profile.name)}` : `What are we learning today${isGuest() ? '' : ', ' + esc(S.profile.name)}?`}</h1></div>
