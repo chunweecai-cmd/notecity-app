@@ -58,7 +58,9 @@ export function ensureGuest() {
 // One rule for "the homepage is still the marketing landing page", shared by the router shell
 // (canvas width, header, nav) and viewHome. Two copies of this condition drifted once already and
 // rendered the landing page inside the phone-width app shell — keep it here and nowhere else.
-export const isLanding = () => !S.profile || (isGuest() && !S.notes.length);
+// Guests always keep the marketing home — switching them to the compact app shell after one note
+// made the page look like it reverted to an old version. Their notes stay reachable from Library and the Continue card.
+export const isLanding = () => !S.profile || isGuest();
 export const uid = () => Math.random().toString(36).slice(2, 10);
 
 export function weekId(d = new Date()) {

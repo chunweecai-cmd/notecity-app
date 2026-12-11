@@ -192,6 +192,7 @@ function guestHome(el) {
     <section class="md:grid md:grid-cols-[1.02fr_.98fr] md:gap-10 md:items-center">
       <div class="text-center md:text-left pt-2">
         <span class="nc-chip">Free while in beta · no sign-up · first 2 quizzes free</span>
+        ${S.notes.length ? `<a href="#/note/${S.notes[S.notes.length - 1].id}" class="mt-2 block rounded-xl bg-slate-900 text-white text-sm font-bold px-4 py-2.5 text-center">Continue: ${esc(S.notes[S.notes.length - 1].title)} →</a>` : ''}
         <div class="flex md:justify-start justify-center items-end gap-2 mt-4" aria-hidden="true">
           <div class="nc-hero-mon">👾</div>
           <div class="text-left"><div class="text-[11px] uppercase tracking-widest text-slate-400">your monster</div>
