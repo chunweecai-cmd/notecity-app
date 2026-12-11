@@ -219,7 +219,7 @@ function guestHome(el) {
         </div>
         <p class="text-[10px] text-slate-400 mt-1">Roediger &amp; Karpicke, 2006 · the testing effect</p>
         <div class="hidden md:flex gap-2 mt-4">
-          <button data-demo-start class="rounded-xl bg-slate-900 text-white font-bold px-5 py-3 text-sm">▶ Try a sample lecture</button>
+          <button data-demo-start class="rounded-xl bg-slate-900 text-white font-bold px-5 py-3 text-sm">▶ Answer one question</button>
           <button data-cap="sample" class="rounded-xl border border-slate-300 bg-white font-semibold px-5 py-3 text-sm">Use my own notes</button>
         </div>
         <div class="mt-4 hidden md:block"><div class="text-[10px] uppercase tracking-widest text-slate-400 mb-1.5">or bring your own</div>${capRow()}</div>
@@ -227,7 +227,7 @@ function guestHome(el) {
       </div>
       <div id="demo" class="mt-5 md:mt-0"></div>
       <div class="md:hidden mt-4 space-y-3">
-        <button data-demo-start class="w-full rounded-xl bg-slate-900 text-white font-bold py-3.5 text-sm">▶ Try a sample lecture</button>
+        <button data-demo-start class="w-full rounded-xl bg-slate-900 text-white font-bold py-3.5 text-sm">▶ Answer one question</button>
         <div><div class="text-[10px] uppercase tracking-widest text-slate-400 mb-1.5 text-center">or bring your own</div>${capRow()}</div>
       </div>
     </section>
@@ -290,7 +290,11 @@ function guestHome(el) {
     try { sessionStorage.setItem('nc_draft', t.slice(0, 20000)); } catch {}
     startCapture('doc');
   };
-  el.querySelectorAll('[data-demo-start]').forEach(b => b.onclick = () => { el.querySelector('#demo').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+  // One click = one real question. No lecture to paste, no form — the fastest path to "oh, it knows me".
+  el.querySelectorAll('[data-demo-start]').forEach(b => b.onclick = () => {
+    stopAuto(); demoPick = null; setDemo(el, 2);
+    el.querySelector('#demo')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
 
   // One silent pass the moment the card is on screen; any touch hands control over.
   const demoBox = el.querySelector('#demo');
