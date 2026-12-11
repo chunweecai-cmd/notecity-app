@@ -189,7 +189,7 @@ function stagesStrip() {
 function guestHome(el) {
   const perks = [['⏱️', '60 seconds', 'to a quiz from your own material'], ['👾', 'Wrong answers', 'return as monsters, not red ink'], ['🎯', '12 minutes', 'a day, not a 3-hour cram']];
   el.innerHTML = `<div class="p-4 md:p-8 space-y-6">
-    <section class="md:grid md:grid-cols-[1.02fr_.98fr] md:gap-10 md:items-center">
+    <section class="flex flex-col md:grid md:grid-cols-[1.02fr_.98fr] md:gap-10 md:items-center">
       <div class="text-center md:text-left pt-2">
         <span class="nc-chip">Free while in beta · no sign-up · first 2 quizzes free</span>
         ${S.notes.length ? `<a href="#/note/${S.notes[S.notes.length - 1].id}" class="mt-2 block rounded-xl bg-slate-900 text-white text-sm font-bold px-4 py-2.5 text-center">Continue: ${esc(S.notes[S.notes.length - 1].title)} →</a>` : ''}
@@ -226,7 +226,7 @@ function guestHome(el) {
         <div class="mt-4 hidden md:block"><div class="text-[10px] uppercase tracking-widest text-slate-400 mb-1.5">or bring your own</div>${capRow()}</div>
         <p class="text-[11px] text-slate-500 mt-3">🔒 Notes stay on this device · AI is opt-in · Delete anytime</p>
       </div>
-      <div id="demo" class="mt-5 md:mt-0"></div>
+      <div id="demo" class="order-first md:order-none mb-4 md:mb-0 md:mt-0"></div>
       <div class="md:hidden mt-4 space-y-3">
         <button data-demo-start class="w-full rounded-xl bg-slate-900 text-white font-bold py-3.5 text-sm">▶ Answer one question</button>
         <div><div class="text-[10px] uppercase tracking-widest text-slate-400 mb-1.5 text-center">or bring your own</div>${capRow()}</div>
