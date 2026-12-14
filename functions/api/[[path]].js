@@ -94,9 +94,13 @@ function overLimit(ip, limit) {
 // KV free tier allows ~1000 writes/day shared with /hit, so only ~1 in 5 calls writes (adding 5): the count
 // stays right on average with a fifth of the writes. KV errors fail open; the per-IP limit still applies.
 async function overDailyCap(env) {
-  if (!env.STATS) return false;
   const key = `ai:${new Date().toISOString().slice(0, 10)}`;
   try {
+    if (env.DB) { // D1: exact count, 100k writes/day free (KV only allows 1000)
+      const row = await env.DB.prepare('INSERT INTO counters (k,n) VALUES (?,1) ON CONFLICT(k) DO UPDATE SET n=n+1 RETURNING n').bind(key).first();
+      return (row?.n || 0) > Number(env.AI_DAILY_CAP || 500);
+    }
+    if (!env.STATS) return false;
     const n = Number(await env.STATS.get(key)) || 0;
     if (n >= Number(env.AI_DAILY_CAP || 500)) return true;
     if (Math.random() < 0.2) await env.STATS.put(key, String(n + 5), { expirationTtl: 3 * 86400 });
@@ -161,9 +165,30 @@ function refClass(src) {
   } catch { return 'direct'; }
 }
 
+// Counters live in D1 (binding DB) since 2026-12-14: KV free tier caps writes at 1000/day and the
+// 12-11..12-13 traffic already used 50–65%. KV stays as read-only history and a fallback.
+const D1_FROM = '2026-12-14';
 async function bump(env, key) {
+  if (env.DB) {
+    try { await env.DB.prepare('INSERT INTO counters (k,n) VALUES (?,1) ON CONFLICT(k) DO UPDATE SET n=n+1').bind(key).run(); return; } catch {}
+  }
   const n = Number(await env.STATS.get(key)) || 0;
   await env.STATS.put(key, String(n + 1));
+}
+
+// Value of a counter = KV history (days before the switch, plus the switch day) + D1.
+async function counterReader(env, day) {
+  let d1 = new Map();
+  if (env.DB && day >= D1_FROM) {
+    try {
+      const { results } = await env.DB.prepare("SELECT k,n FROM counters WHERE k LIKE ? OR k LIKE ? OR k LIKE ? OR k = ?")
+        .bind(`d:${day}:%`, `r:${day}:%`, `c:${day}:%`, `ai:${day}`).all();
+      d1 = new Map(results.map(r => [r.k, r.n]));
+    } catch {}
+  }
+  const useKV = !env.DB || day <= D1_FROM;
+  const get = async k => (d1.get(k) || 0) + (useKV ? Number(await env.STATS.get(k)) || 0 : 0);
+  return { get, d1, useKV };
 }
 
 async function stats(request, env) {
@@ -175,18 +200,20 @@ async function stats(request, env) {
   for (let i = days - 1; i >= 0; i--) {
     const d = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10);
     const row = { day: d };
-    for (const k of KINDS) row[k] = Number(await env.STATS.get(`d:${d}:${k}`)) || 0;
-    row.ai = Number(await env.STATS.get(`ai:${d}`)) || 0;
+    const { get, d1, useKV } = await counterReader(env, d);
+    for (const k of KINDS) row[k] = await get(`d:${d}:${k}`);
+    row.ai = await get(`ai:${d}`);
     if (row.view) for (const r of SOURCES) {
-      const v = Number(await env.STATS.get(`r:${d}:${r}`)) || 0;
+      const v = await get(`r:${d}:${r}`);
       if (v) row[r] = v;
     }
-    // One list() per day instead of CHANNELS × KINDS reads; KV list is eventually consistent (~60s).
     if (row.view) {
-      const { keys } = await env.STATS.list({ prefix: `c:${d}:` });
-      for (const k of keys) {
-        const [, , ch, t] = k.name.split(':');
-        (row.ch ||= {})[ch] = { ...(row.ch?.[ch] || {}), [t]: Number(await env.STATS.get(k.name)) || 0 };
+      const names = new Set([...d1.keys()].filter(k => k.startsWith(`c:${d}:`)));
+      // KV list is eventually consistent (~60s); only needed for days that still have KV data.
+      if (useKV) for (const k of (await env.STATS.list({ prefix: `c:${d}:` })).keys) names.add(k.name);
+      for (const name of names) {
+        const [, , ch, t] = name.split(':');
+        (row.ch ||= {})[ch] = { ...(row.ch?.[ch] || {}), [t]: await get(name) };
       }
     }
     out.push(row);
