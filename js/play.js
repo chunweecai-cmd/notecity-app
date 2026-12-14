@@ -50,8 +50,10 @@ export function runQuiz(el, opts) {
     const { q } = flat[i];
     const opt = q.type === 'explain'
       ? `<textarea id="ans" rows="4" class="w-full border rounded-xl p-3 text-sm" placeholder="Explain it like you're teaching a friend…"></textarea>
-         <div class="flex justify-between items-center mt-2"><span class="text-[11px] text-slate-400">Practice feedback only — never a grade.</span>${btn('Check', 'data-check')}</div>`
-      : `<div class="grid gap-2">${q.options.map((o, k) => `<button data-opt="${k}" class="text-left border-2 border-slate-200 hover:border-indigo-400 rounded-xl px-3 py-2 text-sm bg-white"><b class="text-indigo-600 mr-2">${LETTERS[k]}</b>${esc(o)}</button>`).join('')}</div>`;
+         <p id="ansHint" class="text-[12px] text-rose-600 mt-1 hidden">Write a short sentence (4+ words) — or skip this one.</p>
+         <div class="flex justify-between items-center mt-2 gap-2"><button data-skip class="text-[13px] text-slate-500 underline px-2 py-3">Skip →</button>${btn('Check', 'data-check')}</div>
+         <p class="text-[11px] text-slate-400 mt-1">Practice feedback only — never a grade.</p>`
+      : `<div class="grid gap-2">${q.options.map((o, k) => `<button data-opt="${k}" class="text-left border-2 border-slate-200 hover:border-indigo-400 active:scale-[.98] rounded-xl px-3 py-3 min-h-[48px] text-sm bg-white transition"><b class="text-indigo-600 mr-2">${LETTERS[k]}</b>${esc(o)}</button>`).join('')}</div>`;
     el.innerHTML = `<div class="p-4 space-y-3">${header()}${trapBanner(q)}
       <div class="flex items-start gap-3 mt-2">${avatar(npc)}<div class="bg-white rounded-2xl rounded-tl-none shadow-sm p-3 text-sm"><b>${esc(npc.name)}</b>${aiBadge}<div>${esc(SCENE[q.type](npc.name.split(' ').pop()))}</div></div></div>
       <div class="bg-indigo-50 rounded-2xl p-4 font-medium leading-relaxed">${esc(q.prompt)}</div>
@@ -59,11 +61,13 @@ export function runQuiz(el, opts) {
     el.querySelectorAll('[data-opt]').forEach(b => b.onclick = () => answer(q.options[+b.dataset.opt] === q.answer, b));
     const c = el.querySelector('[data-check]');
     if (c) c.onclick = () => checkExplain(q, c);
+    const sk = el.querySelector('[data-skip]');
+    if (sk) sk.onclick = () => answer(false, null, '(skipped)');
   }
 
   async function checkExplain(q, button) {
     const txt = el.querySelector('#ans').value.trim();
-    if (txt.split(/\s+/).length < 4) return toast('Write at least a short sentence');
+    if (txt.split(/\s+/).filter(Boolean).length < 4) { el.querySelector('#ansHint')?.classList.remove('hidden'); el.querySelector('#ans')?.focus(); return; }
     button.disabled = true;
     let pass, note;
     if (aiReady() && !guest) {

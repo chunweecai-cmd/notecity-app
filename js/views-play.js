@@ -75,7 +75,7 @@ export function viewQuiz(el, mode, id) {
     const score = res.filter(Boolean).length;
     const born = S.monsters.filter(m => !before.has(m.qid));
     const firstDue = born.length ? new Date(Math.min(...born.map(m => m.due))) : null;
-    const when = firstDue ? firstDue.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) : '';
+    const when = firstDue ? firstDue.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : '';
     box.innerHTML = `${born.length ? `<div class="w-full rounded-2xl border border-rose-200 bg-rose-50 p-3 text-left">
         <b class="text-sm">🥚 ${born.length} monster${born.length > 1 ? 's' : ''} hatched</b>
         <p class="text-[12px] text-slate-600 mt-1">Due ${when}, then again in 3, 7 and 14 days. That is spaced repetition doing the work for you.</p>

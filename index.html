@@ -36,7 +36,8 @@
     // Print the build into the page so a cached tab is obvious at a glance.
     document.documentElement.dataset.build = '20261209b';
   </script>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" onerror="this.onerror=null;this.href='https://cdn.bootcdn.net/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css'">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" media="print" onload="this.media='all'" onerror="this.onerror=null;this.href='https://cdn.bootcdn.net/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css';this.media='all'">
+  <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css"></noscript>
   <style>
     body { -webkit-tap-highlight-color: transparent; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
     /* Guest landing uses the desktop width; app screens stay phone-width. */
@@ -53,6 +54,11 @@
     @keyframes nc-pop { 0% { transform: scale(.6) rotate(-6deg); opacity: 0; } 70% { transform: scale(1.04); } 100% { transform: none; opacity: 1; } }
     .nc-pop { animation: nc-pop .5s ease-out; }
     .nc-hero-mon { width: 78px; height: 66px; border-radius: 46% 46% 40% 40%; background: #9aa7b8; display: flex; align-items: center; justify-content: center; font-size: 26px; box-shadow: 0 10px 24px rgba(79,70,229,.18); flex: none; }
+    @keyframes ncNudge { 0%,100% { border-color:#e2e8f0 } 50% { border-color:#818cf8; box-shadow:0 0 0 3px rgba(129,140,248,.18) } }
+    .nc-opt { animation: ncNudge 1.6s ease-in-out 0.8s 3; }
+    @keyframes ncBob { 0%,100% { transform:translateY(0) } 50% { transform:translateY(-3px) } }
+    .nc-tap { display:inline-block; animation: ncBob 1s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) { .nc-opt, .nc-tap { animation: none; } }
     .nc-chip { border: 1px solid #e2d9cb; background: #fffdf8; border-radius: 999px; padding: 2px 10px; font-size: 11px; color: #5f5548; }
     @keyframes nc-wobble { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
     .nc-wobble { animation: nc-wobble 2.6s ease-in-out infinite; transform-origin: 50% 82%; }
@@ -88,7 +94,35 @@
 <body class="bg-slate-50 text-slate-800">
   <div id="shell" class="max-w-xl mx-auto min-h-screen flex flex-col">
     <header id="head" class="sticky top-0 z-20 bg-[#fffdf8]/92 backdrop-blur border-b border-slate-200"></header>
-    <main id="view" class="flex-1 pb-20" aria-live="polite"></main>
+    <main id="view" class="flex-1 pb-20" aria-live="polite"><!-- instant-q:start -->
+      <div id="iq" hidden style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:28rem;margin:0 auto;padding:16px">
+        <div style="background:#fff;border:1px solid #e2e8f0;border-radius:24px;box-shadow:0 10px 30px rgba(0,0,0,.08);overflow:hidden">
+          <div style="padding:10px 16px;background:#fffdf8;border-bottom:1px solid #e2e8f0;font-size:11px;color:#64748b">● Question · 1 of 1</div>
+          <div style="padding:16px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span style="font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#94a3b8">Question 1 of 1</span><b style="font-size:12px;color:#4f46e5">👆 Tap an answer</b></div>
+            <p style="font-weight:600;font-size:15px;line-height:1.35;margin:0 0 12px">Your test is in 7 days. According to the passage, what should you do tonight?</p>
+            <button data-iq="0" style="display:block;width:100%;text-align:left;min-height:48px;margin:0 0 8px;padding:12px;border:2px solid #e2e8f0;border-radius:12px;background:#fff;font-size:14px">A&nbsp; Reread the notes four times</button>
+            <button data-iq="1" style="display:block;width:100%;text-align:left;min-height:48px;margin:0 0 8px;padding:12px;border:2px solid #e2e8f0;border-radius:12px;background:#fff;font-size:14px">B&nbsp; Take a short quiz, then again tomorrow</button>
+            <button data-iq="2" style="display:block;width:100%;text-align:left;min-height:48px;margin:0 0 8px;padding:12px;border:2px solid #e2e8f0;border-radius:12px;background:#fff;font-size:14px">C&nbsp; Highlight the key sentences</button>
+            <button data-iq="3" style="display:block;width:100%;text-align:left;min-height:48px;margin:0;padding:12px;border:2px solid #e2e8f0;border-radius:12px;background:#fff;font-size:14px">D&nbsp; Watch a video summary instead</button>
+          </div></div></div>
+      <script>
+        // Show the first question before the app (≈30 modules + Tailwind) has loaded: only for a brand-new
+        // visitor on the home page. A tap is remembered and replayed by views-home.js when it takes over.
+        (function () {
+          try {
+            if ((location.hash && location.hash !== '#/') || localStorage.getItem('notecity_v1')) return;
+            var box = document.getElementById('iq'); box.hidden = false;
+            box.addEventListener('click', function (e) {
+              var b = e.target.closest('[data-iq]'); if (!b) return;
+              window.__ncEarlyPick = +b.getAttribute('data-iq');
+              b.style.borderColor = '#6366f1'; b.style.background = '#eef2ff';
+              b.textContent = b.textContent + '  …';
+            });
+          } catch (e) {}
+        })();
+      </script>
+    <!-- instant-q:end --></main>
     <nav id="nav" class="fixed bottom-0 inset-x-0 z-20 bg-[#fffdf8] border-t border-slate-200 flex max-w-xl mx-auto" aria-label="Main"></nav>
   </div>
   <noscript><p style="padding:2rem">NoteCity needs JavaScript.</p></noscript>
@@ -148,6 +182,40 @@
       });
     })();
   </script>
+  <!-- modulepreload:start -->
+  <link rel="modulepreload" href="js/ai.js">
+  <link rel="modulepreload" href="js/analytics.js">
+  <link rel="modulepreload" href="js/blindbox.js">
+  <link rel="modulepreload" href="js/data.js">
+  <link rel="modulepreload" href="js/exam.js">
+  <link rel="modulepreload" href="js/game.js">
+  <link rel="modulepreload" href="js/games.js">
+  <link rel="modulepreload" href="js/ingest.js">
+  <link rel="modulepreload" href="js/live.js">
+  <link rel="modulepreload" href="js/misconception.js">
+  <link rel="modulepreload" href="js/nlp.js">
+  <link rel="modulepreload" href="js/npc.js">
+  <link rel="modulepreload" href="js/paddle.js">
+  <link rel="modulepreload" href="js/pet.js">
+  <link rel="modulepreload" href="js/play.js">
+  <link rel="modulepreload" href="js/questions.js">
+  <link rel="modulepreload" href="js/scenes.js">
+  <link rel="modulepreload" href="js/share.js">
+  <link rel="modulepreload" href="js/store.js">
+  <link rel="modulepreload" href="js/subjects.js">
+  <link rel="modulepreload" href="js/twin.js">
+  <link rel="modulepreload" href="js/ui.js">
+  <link rel="modulepreload" href="js/views-add.js">
+  <link rel="modulepreload" href="js/views-city.js">
+  <link rel="modulepreload" href="js/views-games.js">
+  <link rel="modulepreload" href="js/views-home.js">
+  <link rel="modulepreload" href="js/views-me.js">
+  <link rel="modulepreload" href="js/views-pay.js">
+  <link rel="modulepreload" href="js/views-play.js">
+  <link rel="modulepreload" href="js/views-season.js">
+  <link rel="modulepreload" href="js/views-social.js">
+  <link rel="modulepreload" href="js/views-twin.js">
+  <!-- modulepreload:end -->
   <script type="module" src="js/app.js?v=20261209b"></script>
 </body>
 </html>

@@ -104,7 +104,7 @@ const setDemo = (el, step) => {
   demoStep = step;
   try {
     if (step === 1 && !sessionStorage.getItem('nc_demo')) { sessionStorage.setItem('nc_demo', '1'); window.ncHit && window.ncHit('demo'); }
-    if (step === 3 && !sessionStorage.getItem('nc_demo_done')) { sessionStorage.setItem('nc_demo_done', '1'); window.ncHit && window.ncHit('demo_done'); window.adEvent && window.adEvent('demo'); }
+    if (step === 3 && demoPick !== null && !sessionStorage.getItem('nc_demo_done')) { sessionStorage.setItem('nc_demo_done', '1'); window.ncHit && window.ncHit('demo_done'); window.adEvent && window.adEvent('demo'); }
   } catch {}
   renderDemo(el);
 };
@@ -136,15 +136,16 @@ function demoHtml() {
     <button data-demo="quiz" class="mt-3 w-full rounded-xl bg-indigo-600 text-white font-bold py-3 text-sm active:scale-95 transition">Quiz me on this</button>`);
 
   if (demoStep === 2) return demoShell(`
-    <div class="text-[10px] uppercase tracking-[0.16em] text-slate-400 mb-2">Question 1 of 1</div>
+    <div class="flex items-center justify-between mb-2"><span class="text-[10px] uppercase tracking-[0.16em] text-slate-400">Question 1 of 1</span>
+      <span class="nc-tap text-[12px] font-bold text-indigo-600">👆 Tap an answer</span></div>
     <p class="font-semibold text-[15px] leading-snug">${DEMO_Q.prompt}</p>
-    <div class="grid gap-2 mt-3">${DEMO_Q.options.map((o, k) => `<button data-pick="${k}" class="text-left border-2 border-slate-200 hover:border-indigo-400 rounded-xl px-3 py-2 text-[13px] bg-white"><b class="text-indigo-600 mr-2">${'ABCD'[k]}</b>${o}</button>`).join('')}</div>`, 'Question · 1 of 1');
+    <div class="grid gap-2 mt-3">${DEMO_Q.options.map((o, k) => `<button data-pick="${k}" class="nc-opt text-left border-2 border-slate-200 hover:border-indigo-400 active:scale-[.98] rounded-xl px-3 py-3 min-h-[48px] text-[14px] bg-white transition" style="animation-delay:${k * 150}ms"><b class="text-indigo-600 mr-2">${'ABCD'[k]}</b>${o}</button>`).join('')}</div>`, 'Question · 1 of 1');
 
   const ok = demoPick === DEMO_Q.answer;
   const mis = DEMO_MIS[ok ? 0 : demoPick] || DEMO_MIS[0];
   return demoShell(`
     <div class="rounded-2xl p-3 ${ok ? 'bg-emerald-50 text-emerald-900' : 'bg-rose-50 text-rose-900'}">
-      <b class="text-sm">${ok ? '✅ Right — most people pick A.' : '❌ Not quite. Let\'s see why you picked that.'}</b>
+      <b class="text-sm">${ok ? '✅ Right — you dodged the trap most people fall for (A).' : '❌ Not quite. Let\'s see why you picked that.'}</b>
       <p class="text-[12px] mt-1 text-slate-600">${ok ? 'Here\'s the monster that catches everyone else:' : 'The answer was B: short quiz tonight, then again tomorrow.'}</p>
     </div>
     <div class="nc-pop mt-3 rounded-2xl border border-rose-200 bg-white p-3">
@@ -163,12 +164,13 @@ function demoHtml() {
 
 function autoStep(el) {
   clearTimeout(autoTimer);
-  if (!autoOn || demoStep >= 3) return;
+  // Never answer for the visitor (2026-12-14: auto-picking hid the question after 2.4s and sent fake
+  // "Demo completed" conversions to Google Ads). Auto-play only walks the intro steps, then waits.
+  if (!autoOn || demoStep >= 2) return stopAuto();
   autoTimer = setTimeout(() => {
     const box = el.querySelector('#demo');
     if (!box || !document.body.contains(box)) return stopAuto();
-    if (demoStep === 2) { demoPick = 0; setDemo(el, 3); }
-    else setDemo(el, demoStep + 1);
+    setDemo(el, demoStep + 1);
   }, AUTO_DELAY[demoStep] || 1500);
 }
 
@@ -299,6 +301,11 @@ function guestHome(el) {
   demoPick = null; demoStep = 2;
   autoOn = false; autoStarted = false; clearTimeout(autoTimer);
   renderDemo(el);
+  // A visitor who tapped the instant (pre-JS) question gets its result right away — no second tap.
+  if (typeof window.__ncEarlyPick === 'number') {
+    const k = window.__ncEarlyPick; window.__ncEarlyPick = null;
+    el.querySelector(`#demo [data-pick="${k}"]`)?.click();
+  }
   bindCaps(el);
   // Paste-first: carry the text into the add page, which prefills it.
   const fill = el.querySelector('[data-fill]');
