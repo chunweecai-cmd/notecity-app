@@ -1,6 +1,6 @@
 // Exam countdown: one date turns "review someday" into "3 days left, 5 traps to beat".
 // Monster returns are squeezed so every one comes back at least once before the exam.
-import { S, save } from './store.js';
+import { S, save, isPro } from './store.js';
 import { esc, modal, toast } from './ui.js';
 
 const DAY = 864e5;
@@ -52,7 +52,8 @@ export function examCard() {
     <span class="text-center leading-none"><b class="block text-2xl font-black">${n}</b><span class="text-[10px] text-slate-500">day${n === 1 ? '' : 's'}</span></span>
     <span class="flex-1 text-sm min-w-0"><b class="block truncate">${esc(S.exam.name)}${n === 0 ? ' is today — good luck!' : ''}</b>
       <span class="block text-xs text-slate-500">${left ? `${left} misconception${left > 1 ? 's' : ''} still untamed` : 'Every trap tamed — you\'re ready'}</span></span>
-    ${final ? '<a href="#/boss" class="shrink-0 bg-rose-600 text-white text-xs font-bold rounded-xl px-3 py-2">Final Boss</a>' : '<button data-exam class="shrink-0 text-xs text-slate-400 underline">Edit</button>'}</div>`;
+    ${final ? '<a href="#/boss" class="shrink-0 bg-rose-600 text-white text-xs font-bold rounded-xl px-3 py-2">Final Boss</a>' : '<button data-exam class="shrink-0 text-xs text-slate-400 underline">Edit</button>'}</div>
+  ${!isPro() && n > 0 ? `<a href="#/pricing" class="block mt-2 rounded-2xl bg-slate-900 text-white p-3 text-sm"><b>${n} days to go.</b> Semester covers this whole exam season — unlimited quizzes and every trap back before the day. <span class="underline">US$39.99 once →</span></a>` : ''}`;
 }
 
 export const bindExam = el => el.querySelectorAll('[data-exam]').forEach(b => b.onclick = askDate);
