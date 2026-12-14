@@ -109,6 +109,13 @@ export function viewQuiz(el, mode, id) {
           <p class="text-[11px] text-white/60 mt-1 text-center">then US$69.99/year (US$5.83/mo) · cancel before day 7, pay nothing</p>
           <button data-pay="starter" class="mt-2 w-full rounded-xl border border-white/30 text-white font-bold py-2.5 text-sm">Just this week — US$2.99</button>
         </div>`}
+        <form data-save class="w-full rounded-2xl border border-slate-200 bg-white p-3 text-left">
+          <b class="text-sm">💌 Don't lose your monsters</b>
+          <p class="text-[12px] text-slate-600 mt-0.5">They live in this browser. Add your email and we'll nudge you when they wake up.</p>
+          <div class="flex gap-2 mt-2"><input name="e" type="email" required placeholder="you@school.edu" class="flex-1 min-w-0 border rounded-xl px-3 py-2.5 text-sm">
+          <button class="rounded-xl bg-slate-900 text-white font-bold px-4 text-sm">Save</button></div>
+          <p data-saved class="text-[12px] text-emerald-700 mt-1 hidden">Saved ✓ — see you when they wake up.</p>
+        </form>
         <div class="w-full rounded-2xl border border-slate-200 bg-white p-3 text-left">
           <b class="text-sm">🔗 Dare a friend</b>
           <p class="text-[12px] text-slate-600 mt-0.5">Send the trap that caught you. They play free, no sign-up.</p>
@@ -123,6 +130,19 @@ export function viewQuiz(el, mode, id) {
         const payload = q ? await encode({ t: n.title, by: teenSafeName(), qs: [{ ty: q.type, p: q.prompt, o: q.options, a: q.answer, s: q.source, te: q.term }],
           trap: t.mis ? { name: t.mis.name, emoji: t.emoji, picked: t.mis.picked, rule: t.mis.rule } : null }) : null;
         shareText('I fell for this trap. Can you beat it?', payload ? appUrl('/c/' + payload) : appUrl('/'));
+      };
+      const sv = box.querySelector('[data-save]');
+      sv.onsubmit = async e => {
+        e.preventDefault();
+        const email = sv.e.value.trim();
+        let ref = ''; try { ref = sessionStorage.getItem('nc_ref') || ''; } catch {}
+        try {
+          const r = await fetch('/api/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, name: S.pet?.name || '', ref }) });
+          if (!(await r.json()).ok) throw 0;
+          try { window.ncHit && window.ncHit('email_ok'); } catch {}
+          try { S.billing ||= {}; S.billing.email ||= email; save(); } catch {}
+          sv.querySelector('[data-saved]').classList.remove('hidden'); sv.e.disabled = true;
+        } catch { toast('Could not save — check the email and try again'); }
       };
       box.querySelector('[data-mons]').onclick = () => go('#/monsters');
       box.querySelector('[data-back]').onclick = () => go(`#/note/${id}`);
