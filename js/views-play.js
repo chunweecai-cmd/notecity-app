@@ -1,5 +1,5 @@
 // Play hub, quests (dungeon / duo / ghost), mistake monsters, daily puzzle, class boss, guest challenge links.
-import { S, save } from './store.js';
+import { S, save, isPro } from './store.js';
 import { sceneOf } from './scenes.js';
 import { esc, go, btn, card, bar, today, seeded, shuffle, toast } from './ui.js';
 import { DAILY } from './data.js';
@@ -8,6 +8,16 @@ import { runQuiz, teenSafeName } from './play.js';
 import { NPCS, districtList, befriend } from './npc.js';
 import { award, dueMonsters, sleeping, ghostRun, bossState } from './game.js';
 import { decode, encode, emojiGrid, shareText, shareCard, appUrl } from './share.js';
+import { openCheckout } from './paddle.js';
+
+// C7: the hatch. Cosmetic only (nothing is sold by rarity) — the point is a small "what did I get?" moment.
+const SKINS = [['Common', '👾', 'text-slate-500', 60], ['Rare', '🐙', 'text-sky-600', 25], ['Epic', '🐉', 'text-violet-600', 12], ['Legendary', '🦄', 'text-amber-500', 3]];
+function hatchSkin(seed) {
+  let h = 0; for (const c of String(seed)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  let r = h % 100;
+  for (const sk of SKINS) { if (r < sk[3]) return sk; r -= sk[3]; }
+  return SKINS[0];
+}
 
 // "I fell for this — can you?" One-question challenge carrying the trap the sender picked.
 async function dareUrl(m) {
@@ -61,7 +71,9 @@ export function viewQuiz(el, mode, id) {
   const d = districtList().find(x => x.id === n.district) || districtList()[4];
   try { window.ncHit && window.ncHit('quiz'); } catch {}
   const before = new Set(S.monsters.map(m => m.qid));
-  const opts = { title: n.title, npcId: d.npc, mode, rooms: dungeon(n.questions) };
+  // First run ever (no quiz played yet): short and tap-only.
+  const first = mode === 'dungeon' && !S.pet?.rarity && !(S.monsters || []).length && !(S.tamed || []).length;
+  const opts = { title: n.title, npcId: d.npc, mode, rooms: dungeon(n.questions, Math.random, first), first };
   if (mode === 'ghost') {
     const qs = shuffle(objective(n.questions)).slice(0, 6);
     // An honest bot pace-setter, not a fake classmate.
@@ -76,6 +88,46 @@ export function viewQuiz(el, mode, id) {
     const born = S.monsters.filter(m => !before.has(m.qid));
     const firstDue = born.length ? new Date(Math.min(...born.map(m => m.due))) : null;
     const when = firstDue ? firstDue.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : '';
+    // First run: hatch moment → paywall at peak emotion → challenge a friend. Later runs keep the classic card.
+    if (opts.first && born.length) {
+      const [rar, emo, col] = hatchSkin(id + born.length);
+      try { S.pet ||= {}; S.pet.emoji = emo; S.pet.rarity = rar; save(); } catch {}
+      try { window.ncHit && window.ncHit('hatch'); } catch {}
+      const t = born.find(m => m.mis) || born[0];
+      box.innerHTML = `<div class="w-full rounded-3xl border border-rose-200 bg-gradient-to-b from-rose-50 to-white p-4 text-center">
+          <div class="nc-hatch text-6xl">🥚</div>
+          <div class="nc-reveal hidden"><div class="text-6xl">${emo}</div>
+            <div class="text-[11px] uppercase tracking-widest font-black ${col} mt-1">${rar} monster</div></div>
+          <b class="block text-base mt-2">${born.length} mistake${born.length > 1 ? 's' : ''} just hatched</b>
+          <p class="text-[12px] text-slate-600 mt-1">They come back ${when}, then in 3, 7 and 14 days — every correct answer slims them down.</p>
+        </div>
+        ${isPro() ? '' : `<div class="w-full rounded-3xl bg-slate-900 text-white p-4 text-left">
+          <div class="text-[11px] uppercase tracking-widest text-white/60">Keep them from getting away</div>
+          <b class="block text-lg mt-0.5">Unlock unlimited quizzes + reminders</b>
+          <ul class="text-[12px] text-white/80 mt-1 space-y-0.5"><li>✓ Every lecture, PDF and video → quiz</li><li>✓ Your monsters return before the exam</li><li>✓ AI explains why you fell for each trap</li></ul>
+          <button data-pay="annual" class="mt-3 w-full rounded-xl bg-emerald-400 text-slate-900 font-black py-3 text-sm active:scale-95 transition">Start 7 days free</button>
+          <p class="text-[11px] text-white/60 mt-1 text-center">then US$69.99/year (US$5.83/mo) · cancel before day 7, pay nothing</p>
+          <button data-pay="starter" class="mt-2 w-full rounded-xl border border-white/30 text-white font-bold py-2.5 text-sm">Just this week — US$2.99</button>
+        </div>`}
+        <div class="w-full rounded-2xl border border-slate-200 bg-white p-3 text-left">
+          <b class="text-sm">🔗 Dare a friend</b>
+          <p class="text-[12px] text-slate-600 mt-0.5">Send the trap that caught you. They play free, no sign-up.</p>
+          <button data-dare class="mt-2 w-full rounded-xl bg-indigo-600 text-white font-bold py-2.5 text-sm">Send the challenge</button>
+        </div>
+        <div class="flex flex-wrap gap-2 justify-center">${btn('See my monsters', 'data-mons', 'bg-white border text-slate-700')} ${btn('Back', 'data-back', 'bg-white border text-slate-700')}</div>`;
+      setTimeout(() => { box.querySelector('.nc-hatch')?.classList.add('hidden'); box.querySelector('.nc-reveal')?.classList.remove('hidden'); }, 900);
+      box.querySelectorAll('[data-pay]').forEach(b => b.onclick = () => { try { window.ncHit && window.ncHit('pay_click'); } catch {} openCheckout(b.dataset.pay); });
+      box.querySelector('[data-dare]').onclick = async () => {
+        try { window.ncHit && window.ncHit('dare'); } catch {}
+        const q = n.questions.find(x => x.id === t.qid);
+        const payload = q ? await encode({ t: n.title, by: teenSafeName(), qs: [{ ty: q.type, p: q.prompt, o: q.options, a: q.answer, s: q.source, te: q.term }],
+          trap: t.mis ? { name: t.mis.name, emoji: t.emoji, picked: t.mis.picked, rule: t.mis.rule } : null }) : null;
+        shareText('I fell for this trap. Can you beat it?', payload ? appUrl('/c/' + payload) : appUrl('/'));
+      };
+      box.querySelector('[data-mons]').onclick = () => go('#/monsters');
+      box.querySelector('[data-back]').onclick = () => go(`#/note/${id}`);
+      return;
+    }
     box.innerHTML = `${born.length ? `<div class="w-full rounded-2xl border border-rose-200 bg-rose-50 p-3 text-left">
         <b class="text-sm">🥚 ${born.length} monster${born.length > 1 ? 's' : ''} hatched</b>
         <p class="text-[12px] text-slate-600 mt-1">Due ${when}, then again in 3, 7 and 14 days. That is spaced repetition doing the work for you.</p>

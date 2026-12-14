@@ -24,7 +24,8 @@ export async function onRequest({ request, env }) {
     if (type === 'transaction.completed') {
       // Duration comes from which tier was bought, not from guesswork: 7 / 30 / 120 / 365 days.
       const priceId = data.items?.[0]?.price?.id || '';
-      const kind = Object.entries(config.prices).find(([, v]) => v === priceId)?.[0] || (data.items?.[0]?.price?.billing_cycle ? 'month' : 'semester');
+      // Current price ids first, then retired ones (people who bought before a price change keep their tier).
+      const kind = Object.entries(config.prices).find(([, v]) => v === priceId)?.[0] || config.legacy?.[priceId] || (data.items?.[0]?.price?.billing_cycle ? 'month' : 'semester');
       const plan = kind === 'month' || kind === 'annual' ? 'pro' : 'pass';
       const until = addDays(config.days?.[kind] || 30);
       await put(env, email, { plan, until, tx: String(data.id || ''), status: 'active', at: Date.now() });

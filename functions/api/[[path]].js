@@ -126,7 +126,7 @@ function cleanMessages(msgs) {
 // Funnel steps, split by device (_m phone / _d desktop): saw the first question → picked an answer →
 // tapped a starter subject → tapped Build → note generated. Added 2026-12-11 to find where people drop.
 const STEPS = ['q_seen', 'q_pick', 'subj_pick', 'build_click', 'gen_ok'].flatMap(k => [`${k}_m`, `${k}_d`]);
-const KINDS = ['view', 'note', 'quiz', 'demo', 'demo_done', 'capture', 'return', 'exam_set', 'dare', 'card', 'purchase', 'ui_error', ...STEPS];
+const KINDS = ['view', 'note', 'quiz', 'demo', 'demo_done', 'capture', 'return', 'exam_set', 'dare', 'card', 'purchase', 'ui_error', 'hatch', 'pay_click', 'email_ok', ...STEPS];
 // Launch channels from ?ref= links. Anything else is ignored; 'e2e' marks our own regression runs, which are not counted.
 const CHANNELS = ['hn', 'ph', 'sideproject', 'reddit', 'redditads', 'tiktok', 'youtube', 'instagram', 'x', 'taaft', 'futurepedia', 'toolify', 'betalist', 'discord', 'github', 'ytads', 'gads', 'gsads', 'ytseo'];
 const SOURCES = ['reddit', 'google', 'search', 'social', 'other', 'internal', 'direct'];

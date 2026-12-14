@@ -46,6 +46,22 @@ export function runQuiz(el, opts) {
       ${r.room === 'Boss' && opts.mode === 'dungeon' ? `<div class="mt-3 text-center text-5xl animate-bounce">🐲</div>` : ''}${ghostLine}`;
   }
 
+  // Live monster: size follows this run's mistakes; a short line reacts to the last answer.
+  let puff = 0, quip = 'Feed me your mistakes…';
+  const liveMon = () => {
+    const sc = Math.max(0.8, Math.min(1.5, 1 + puff * 0.12));
+    return `<div class="flex items-center gap-3 rounded-2xl bg-white border border-slate-200 px-3 py-2">
+      <div id="liveMon" class="text-4xl leading-none transition-transform duration-500" style="transform:scale(${sc})">👾</div>
+      <div class="text-[12px] text-slate-600 leading-snug"><b class="text-slate-800">${esc(pet()?.name || 'Your monster')}</b><br>${quip}</div></div>`;
+  };
+  const react = ok => {
+    puff += ok ? -1 : 1;
+    quip = ok ? ['Ugh, you’re too sharp. I’m shrinking…', 'Hey! That was my favourite trap.', 'Fine. Slimmer it is.'][results.length % 3]
+              : ['Yum — a wrong answer! *gets chubbier*', 'Delicious mistake. I’m growing!', 'More please. Nom nom.'][results.length % 3];
+    const m = el.querySelector('#liveMon');
+    if (m) { m.style.transform = `scale(${Math.max(0.8, Math.min(1.5, 1 + puff * 0.12)) * (ok ? 0.85 : 1.25)})`; setTimeout(() => { m.style.transform = `scale(${Math.max(0.8, Math.min(1.5, 1 + puff * 0.12))})`; }, 350); }
+  };
+
   function show() {
     const { q } = flat[i];
     const opt = q.type === 'explain'
@@ -54,7 +70,7 @@ export function runQuiz(el, opts) {
          <div class="flex justify-between items-center mt-2 gap-2"><button data-skip class="text-[13px] text-slate-500 underline px-2 py-3">Skip →</button>${btn('Check', 'data-check')}</div>
          <p class="text-[11px] text-slate-400 mt-1">Practice feedback only — never a grade.</p>`
       : `<div class="grid gap-2">${q.options.map((o, k) => `<button data-opt="${k}" class="text-left border-2 border-slate-200 hover:border-indigo-400 active:scale-[.98] rounded-xl px-3 py-3 min-h-[48px] text-sm bg-white transition"><b class="text-indigo-600 mr-2">${LETTERS[k]}</b>${esc(o)}</button>`).join('')}</div>`;
-    el.innerHTML = `<div class="p-4 space-y-3">${header()}${trapBanner(q)}
+    el.innerHTML = `<div class="p-4 space-y-3">${header()}${liveMon()}${trapBanner(q)}
       <div class="flex items-start gap-3 mt-2">${avatar(npc)}<div class="bg-white rounded-2xl rounded-tl-none shadow-sm p-3 text-sm"><b>${esc(npc.name)}</b>${aiBadge}<div>${esc(SCENE[q.type](npc.name.split(' ').pop()))}</div></div></div>
       <div class="bg-indigo-50 rounded-2xl p-4 font-medium leading-relaxed">${esc(q.prompt)}</div>
       ${opt}<div id="fb"></div></div>`;
@@ -98,6 +114,7 @@ export function runQuiz(el, opts) {
     if (button) button.classList.add(ok ? 'border-emerald-500' : 'border-rose-500', ok ? 'bg-emerald-50' : 'bg-rose-50');
     if (!ok) el.querySelectorAll('[data-opt]').forEach(b => { if (q.options[+b.dataset.opt] === q.answer) b.classList.add('border-emerald-500', 'bg-emerald-50'); });
     results.push(ok);
+    react(ok);
     let side = '';
     if (!guest) {
       const note = S.notes.find(n => n.id === q.noteId);

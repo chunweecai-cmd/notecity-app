@@ -59,6 +59,10 @@
     @keyframes ncBob { 0%,100% { transform:translateY(0) } 50% { transform:translateY(-3px) } }
     .nc-tap { display:inline-block; animation: ncBob 1s ease-in-out infinite; }
     @media (prefers-reduced-motion: reduce) { .nc-opt, .nc-tap { animation: none; } }
+    @keyframes ncShake { 0%,100% { transform:rotate(0) } 25% { transform:rotate(-12deg) } 75% { transform:rotate(12deg) } }
+    .nc-hatch { display:inline-block; animation: ncShake .3s ease-in-out 3; }
+    @keyframes ncPopIn { from { transform:scale(.3); opacity:0 } to { transform:scale(1); opacity:1 } }
+    .nc-reveal:not(.hidden) { animation: ncPopIn .45s cubic-bezier(.2,1.6,.4,1); }
     .nc-chip { border: 1px solid #e2d9cb; background: #fffdf8; border-radius: 999px; padding: 2px 10px; font-size: 11px; color: #5f5548; }
     @keyframes nc-wobble { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
     .nc-wobble { animation: nc-wobble 2.6s ease-in-out infinite; transform-origin: 50% 82%; }

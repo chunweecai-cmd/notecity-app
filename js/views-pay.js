@@ -8,10 +8,10 @@ import { openCheckout } from './paddle.js';
 const EUUK = () => ['EU', 'UK'].includes(S.profile?.region);
 // Four tiers: cheap door, then monthly / term / year. Prices raised per 2026-12-10 review.
 const PLANS = [
-  { id: 'starter', name: 'First Week', price: 'US$1.99 / 7 days', note: 'Everything unlocked for a week · one payment, no auto-renew' },
-  { id: 'month', name: 'Monthly', price: 'US$12.99 / month', note: 'Renews monthly · cancel anytime' },
-  { id: 'semester', name: 'Semester', price: 'US$34.99 / 120 days', note: 'One payment covers a whole term · no auto-renew', best: true },
-  { id: 'annual', name: 'Annual', price: 'US$59.99 / year', note: 'Best value · renews yearly, cancel anytime' }
+  { id: 'starter', name: 'First Week', price: 'US$2.99 / 7 days', note: 'Everything unlocked for a week · one payment, no auto-renew' },
+  { id: 'month', name: 'Monthly', price: 'US$14.99 / month', note: 'Renews monthly · cancel anytime' },
+  { id: 'semester', name: 'Semester', price: 'US$39.99 / 120 days', note: 'One payment covers a whole term · no auto-renew' },
+  { id: 'annual', name: 'Annual · 7 days free', price: 'US$69.99 / year after a 7-day free trial', note: 'Best value — US$5.83/month · cancel before day 7 and pay nothing', best: true }
 ];
 
 export function viewPricing(el) {
@@ -74,10 +74,10 @@ async function openPortal(email) {
 function checkout(el, p) {
   // Must match the Paddle prices in paddle-config.json — the guard script checks this.
   const TERMS = {
-    starter: `<li>You are charged <b>US$1.99 once</b> for 7 days of access.</li><li>This does not renew. No further charge.</li>`,
-    month: `<li>You are charged <b>US$12.99</b> now, then US$12.99 every month until you cancel.</li><li>Renews automatically. Cancel anytime in Me → Plans, one click.</li>`,
-    semester: `<li>You are charged <b>US$34.99 once</b> for 120 days of access.</li><li>This does not renew. No further charge.</li>`,
-    annual: `<li>You are charged <b>US$59.99</b> now, then US$59.99 every year until you cancel.</li><li>Renews automatically. We email you 7 days before renewal. Cancel anytime in Me → Plans.</li>`
+    starter: `<li>You are charged <b>US$2.99 once</b> for 7 days of access.</li><li>This does not renew. No further charge.</li>`,
+    month: `<li>You are charged <b>US$14.99</b> now, then US$14.99 every month until you cancel.</li><li>Renews automatically. Cancel anytime in Me → Plans, one click.</li>`,
+    semester: `<li>You are charged <b>US$39.99 once</b> for 120 days of access.</li><li>This does not renew. No further charge.</li>`,
+    annual: `<li><b>Free for 7 days.</b> Then you are charged <b>US$69.99</b>, and US$69.99 every year until you cancel.</li><li>Cancel any time before day 7 in Me → Plans and you pay nothing. We remind you 3 days before the trial ends.</li>`
   };
   const terms = TERMS[p.id] || TERMS.month;
   const { el: box, close } = modal(`<h3 class="font-bold mb-2">${p.name}</h3>

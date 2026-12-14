@@ -66,7 +66,9 @@ function shell(path, guest) {
   // Bare shell (no stats, no nav) on the landing and for anyone without a profile. `guest` routes
   // (home, onboard, challenge links) are real destinations for signed-in users, so they keep the
   // stats header and the bottom nav.
-  if (!S.profile || landing) {
+  // D9: a guest who has not finished a first run sees one path only — no nav to wander off through.
+  const firstRun = S.profile?.guest && !S.pet?.rarity && !(S.monsters || []).length && !(S.tamed || []).length;
+  if (!S.profile || landing || firstRun) {
     head.innerHTML = `<div class="px-4 py-2.5 flex items-center">${brand}<span class="nc-chip">beta</span></div>`;
     nav.innerHTML = ''; nav.classList.add('hidden');
     return;

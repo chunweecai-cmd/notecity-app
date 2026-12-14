@@ -56,8 +56,13 @@ export const SCENE = {
 };
 
 // Dungeon = 3 rooms: minions (tf), elites (cloze/decide/debate), boss (explain).
-export function dungeon(questions, rand = Math.random) {
+// first = the visitor's very first run: 5 quick taps, no writing, so everyone reaches the hatch moment.
+export function dungeon(questions, rand = Math.random, first = false) {
   const by = t => shuffle(questions.filter(q => q.type === t), rand);
+  if (first) return [
+    { room: 'Minions', icon: '👾', qs: by('tf').slice(0, 2) },
+    { room: 'Elites', icon: '🦂', qs: shuffle([...by('cloze'), ...by('decide'), ...by('debate')], rand).slice(0, 3) }
+  ].filter(r => r.qs.length);
   return [
     { room: 'Minions', icon: '👾', qs: by('tf').slice(0, 4) },
     { room: 'Elites', icon: '🦂', qs: shuffle([...by('cloze'), ...by('decide'), ...by('debate')], rand).slice(0, 4) },

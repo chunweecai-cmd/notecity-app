@@ -25,8 +25,8 @@ export function startCapture(tab) {
   if (!isPro() && (S.notes || []).length >= 2) {
     const m = modal(`<div class="text-center"><div class="text-5xl mb-2">👾</div>
       <div class="font-bold">Your monster is already Lv ${Math.min(5, (S.notes || []).length + 1)}.</div>
-      <p class="text-xs text-slate-500 mt-1">Keep feeding it for a week — US$1.99, one payment, no auto-renew.</p>
-      <div class="mt-3 space-y-2">${btn('Keep my monster — $1.99 / 7 days', 'data-k', 'w-full bg-indigo-600 text-white')}
+      <p class="text-xs text-slate-500 mt-1">Keep feeding it for a week — US$2.99, one payment, no auto-renew.</p>
+      <div class="mt-3 space-y-2">${btn('Keep my monster — $2.99 / 7 days', 'data-k', 'w-full bg-indigo-600 text-white')}
       <button data-skip class="w-full text-xs text-slate-500 underline">Not now</button></div></div>`);
     m.el.querySelector('[data-k]').onclick = () => { m.close(); go('#/pay'); };
     m.el.querySelector('[data-skip]').onclick = () => { m.close(); go(`#/add?t=${tab}`); };
