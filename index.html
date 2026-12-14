@@ -22,16 +22,9 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏙️</text></svg>">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-  <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    // "Ink & paper" palette — remaps the default blue-grey so the whole app changes tone at once.
-    tailwind.config = { theme: { extend: { colors: {
-      indigo: { 50:'#eef5f1',100:'#dcebe3',200:'#bcd8c9',300:'#93bfa9',400:'#65a184',500:'#3f8666',600:'#2a6b50',700:'#20553f',800:'#1a4433',900:'#15372a' },
-      slate: { 50:'#faf7f1',100:'#efe9df',200:'#e2d9cb',300:'#cbbfae',400:'#9c8f7d',500:'#7a6e5e',600:'#5f5548',700:'#4a4238',800:'#332d26',900:'#241f1a' }
-    } } } };
-  </script>
+  <!-- Tailwind is precompiled (scripts/css/build.mjs) — no runtime compiler on phones. -->
+  <link rel="stylesheet" href="css/app.css?v=20261214">
   <script>
     // Print the build into the page so a cached tab is obvious at a glance.
     document.documentElement.dataset.build = '20261209b';
@@ -97,7 +90,7 @@
 </head>
 <body class="bg-slate-50 text-slate-800">
   <div id="shell" class="max-w-xl mx-auto min-h-screen flex flex-col">
-    <header id="head" class="sticky top-0 z-20 bg-[#fffdf8]/92 backdrop-blur border-b border-slate-200"></header>
+    <header id="head" class="sticky top-0 z-20 bg-[#fffdf8]/[.92] backdrop-blur border-b border-slate-200"></header>
     <main id="view" class="flex-1 pb-20" aria-live="polite"><!-- instant-q:start -->
       <div id="iq" hidden style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:28rem;margin:0 auto;padding:16px">
         <div style="background:#fff;border:1px solid #e2e8f0;border-radius:24px;box-shadow:0 10px 30px rgba(0,0,0,.08);overflow:hidden">
